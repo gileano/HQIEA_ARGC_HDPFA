@@ -10,9 +10,10 @@ Content is grounded in logs.txt sections 14-15 (the full-scale 30-run/
 n-gen=500 campaign and the plateau-diagnosis/restart-fix results) and
 results/*_indicators.csv (the actual campaign data -- see generate_figure.py).
 References are the five reference PDFs in the parent Paper1/ directory plus
-the companion multi-objective QIEA paper (same author group). Author list/
-affiliation confirmed correct by the author (carried over from the companion
-Paper 1 submission).
+the companion multi-objective QIEA paper. Author list for THIS work is
+Gîlea, Florea, Banciu only -- Alexandru Telcean is not part of this project
+(removed 2026-11-30 per the author); the companion-paper citation keeps its
+own author list.
 
 Not part of the research pipeline (see src/) -- a one-off document-generation
 script for this deliverable. Re-run after editing the text below, or after
@@ -29,7 +30,7 @@ TITLE = (
     "Correction, and Comparative Evaluation"
 )
 
-AUTHORS = "Olivian-Antonio Gîlea, Adrian Florea, Claudia Banciu, Alexandru Telcean"
+AUTHORS = "Olivian-Antonio Gîlea, Adrian Florea, Claudia Banciu"
 AFFILIATION = (
     "Computer Science and Electrical Engineering Department, "
     '"Lucian Blaga" University of Sibiu, Sibiu 550025, Romania'

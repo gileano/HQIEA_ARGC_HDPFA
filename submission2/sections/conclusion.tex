@@ -1,42 +1,38 @@
-% Budget: ~0.75 pages. DRAFT: revisit once the performance results exist.
-\section{Discussion, Limitations and Conclusion}
+\section{Discussion and Conclusion}
 \label{sec:conclusion}
 
-\emph{What the results show.} A qubit-angle encoding with argsort decoding and a
-capacity-first split gives a repair-free pipeline for many-objective routing, and
-it produces valid, non-degenerate fronts on all seven instances. The most
-consistent effect we found was not a parameter setting but a mechanism failure
-and its correction: the stagnation-escape trigger almost never fired, the
-population stalled, and a restart gated on archive growth increased hypervolume by
-28--66\% on every instance. Even so, HQIEA-ARGC ranks last on all seven
-instances. Scaling the step size and mutation rate with instance size improved
-it but did not close the gap to MOEA/D and RVEA, and the neighborhood size, ARGC
-settings and population size had no significant effect.
+\emph{Answers to the three questions.} (Q1) Removing the repair step and adding
+decomposition does not make the QIEA competitive: with equal tuning effort and equal
+budgets, it ranks last on all seven instances. (Q2) The largest single cause is the
+qubit-angle representation with its rotation, crossover and flip operators. Replacing it by
+permutations, with everything else unchanged, raises hypervolume by 63--207\%.
+ARGC is harmful and should be removed. The restart is useful for the angle representation,
+mostly because it undoes the effect of ARGC, and a simple periodic schedule is
+sufficient. (Q3) Compilation gives 16--39$\times$ on one core, parallel evaluation within a run
+adds at most 1.6$\times$, and independent runs use the machine best. Ten times the
+evaluations narrow the gap on the large Sibiu instances but do not remove it on the CVRPLIB
+instances.
 
-\emph{A structural hypothesis.} Since every hyperparameter lever we tested
-failed, the remaining difference is more likely structural, for example in how
-solutions are varied, selected and replaced. It is not simply front size: RVEA
-returns fronts as small as HQIEA-ARGC's and still leads on four instances. One
-candidate stands out: all four baselines vary solutions with operators designed
-for permutations (order crossover and inversion), whereas HQIEA-ARGC changes
-tours only indirectly, by moving angles that are then sorted. It is the only
-algorithm without permutation-specific operators, and the only one that ranks
-last everywhere. Among the baselines, the selection scheme then separates
-MOEA/D and RVEA from NSGA-II and SPEA2 on the larger instances. Testing this, for
-example by adding a permutation operator to HQIEA-ARGC, is future work.
+\emph{Implications.} We found no advantage of the quantum-inspired encoding for this
+problem and do not recommend it for waste-collection routing in this form. The result
+concerns one family of encodings, real angles decoded by sorting, and does not rule out
+others. It does suggest two checks for future proposals: compare the encoding
+with a conventional one inside the \emph{same} algorithm, and test
+each added mechanism against its removal at the full budget. ARGC shows why the
+latter matters. In 80-generation pilot runs it almost never fired and appeared
+harmless; its cost became visible only at 500 generations.
 
-\emph{Limitations.} Demands on the Sibiu routes and the road factors on all
-instances are synthesized with a fixed seed, because no measured bin-fill or
-congestion data is available; results should be read as relative comparisons
-under a documented model, not as operational savings. The emission term charges
-each arc with the load collected up to and including its destination node. The
-study runs on a single laptop CPU with hybrid cores; multi-node and GPU
-execution are not evaluated.
-% TODO: add the performance conclusions here once measured.
+\emph{Limitations.} Demands on the Sibiu routes and road factors on all instances are
+synthetic, because no measured data are available, so the results are relative
+comparisons under a documented model, not operational savings. The cost objective is
+redundant on almost all fronts; a cost model with, for example, separate wage and fuel
+components or heterogeneous vehicles would make it more informative. Tuning covered 12
+configurations per algorithm, and a larger search could change the order of the baselines.
+The representation experiment changes encoding and operators together, since the
+operators are specific to each encoding. Runtime was measured on one laptop, whose clock
+rate varies with load.
 
-\emph{Conclusion.} We evaluated a quantum-inspired evolutionary algorithm on a
-real 5-objective waste-collection routing problem. The plateau-gated restart is a
-large, reproducible improvement, but the algorithm does not match MOEA/D and RVEA,
-and the runtime profile shows that parallelizing its fitness evaluation alone
-would give little. Future work will test the structural hypothesis above, and
-move the evaluation to multi-node and GPU platforms.
+\emph{Future work.} The permutation variant still trails the best baseline on the larger
+instances, so its selection and replacement rules deserve a similar ablation. Larger batches or
+instances would shift the balance toward parallel evaluation, and this is where
+multi-node and GPU execution should be studied.

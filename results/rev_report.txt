@@ -1,0 +1,305 @@
+4410 runs; evaluations {'MOEA/D': [63000], 'Perm default|none': [63000], 'NSGA-II': [62960], 'SPEA2': [62960], 'HQIEA default|none, no ARGC': [63000], 'HQIEA default|no ARGC': [62937, 63000], 'Perm default': [62937, 63000], 'Perm|none': [63000], 'HQIEA default|periodic': [62937], 'HQIEA default': [62937, 63000], 'HQIEA|none': [63000], 'Perm': [62896, 62898, 62900], 'HQIEA default|accept': [62937, 63000], 'HQIEA default|none': [63000], 'HQIEA': [62878, 62896, 62898], 'RVEA default': [63000], 'SPEA2 default': [63000], 'MOEA/D default': [63000], 'HQIEA|no ARGC': [62876, 62878, 62880], 'NSGA-II default': [63000], 'RVEA': [63000]}
+
+== tuned, returned front
+label       HQIEA  NSGA-II  SPEA2  MOEA/D   RVEA
+A-n32-k5    0.543    0.990  1.000   0.899  0.750
+A-n33-k5    0.522    0.949  1.000   0.955  0.820
+E-n101-k8   0.260    0.738  0.762   1.000  0.934
+M-n200-k16  0.177    0.498  0.515   1.000  0.861
+route2_199  0.452    0.839  1.000   0.981  0.918
+route3_202  0.415    0.848  0.969   1.000  0.886
+route1_334  0.386    0.606  0.860   1.000  0.784
+mean rank {'HQIEA': 5.0, 'NSGA-II': 3.57, 'SPEA2': 1.86, 'MOEA/D': 1.57, 'RVEA': 3.0}
+  A-n32-k5     KW p=9.7e-23  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '5.5e-09'}
+  A-n33-k5     KW p=1.4e-19  Holm MWU: {'NSGA-II': '1.3e-10', 'SPEA2': '1.3e-10', 'MOEA/D': '1.3e-10', 'RVEA': '1.3e-10'}
+  E-n101-k8    KW p=2.4e-23  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  M-n200-k16   KW p=3.3e-27  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  route2_199   KW p=2.4e-18  Holm MWU: {'NSGA-II': '1.3e-10', 'SPEA2': '1.3e-10', 'MOEA/D': '1.3e-10', 'RVEA': '1.3e-10'}
+  route3_202   KW p=1.2e-17  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  route1_334   KW p=3.1e-23  Holm MWU: {'NSGA-II': '7.8e-09', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+
+== tuned HQIEA vs DEFAULT baselines
+label       HQIEA  NSGA-II default  SPEA2 default  MOEA/D default  RVEA default
+A-n32-k5    0.589            0.941          1.000           0.625         0.839
+A-n33-k5    0.528            0.928          1.000           0.651         0.804
+E-n101-k8   0.326            0.540          0.606           0.994         1.000
+M-n200-k16  0.268            0.477          0.501           1.000         0.883
+route2_199  0.663            0.881          1.000           0.923         0.980
+route3_202  0.597            0.795          0.958           0.939         1.000
+route1_334  0.759            0.874          0.937           0.952         1.000
+mean rank {'HQIEA': 5.0, 'NSGA-II default': 3.43, 'SPEA2 default': 2.0, 'MOEA/D default': 2.71, 'RVEA default': 1.86}
+  A-n32-k5     KW p=6.2e-22  Holm MWU: {'NSGA-II default': '2.4e-10', 'SPEA2 default': '1.2e-10', 'MOEA/D default': '5.6e-01', 'RVEA default': '6.9e-10'}
+  A-n33-k5     KW p=4.2e-24  Holm MWU: {'NSGA-II default': '1.2e-10', 'SPEA2 default': '1.2e-10', 'MOEA/D default': '1.6e-04', 'RVEA default': '7.6e-09'}
+  E-n101-k8    KW p=6.8e-27  Holm MWU: {'NSGA-II default': '1.2e-10', 'SPEA2 default': '1.2e-10', 'MOEA/D default': '1.2e-10', 'RVEA default': '1.2e-10'}
+  M-n200-k16   KW p=1.5e-26  Holm MWU: {'NSGA-II default': '1.2e-10', 'SPEA2 default': '1.2e-10', 'MOEA/D default': '1.2e-10', 'RVEA default': '1.2e-10'}
+  route2_199   KW p=1.1e-12  Holm MWU: {'NSGA-II default': '1.3e-07', 'SPEA2 default': '3.6e-09', 'MOEA/D default': '1.7e-07', 'RVEA default': '8.8e-09'}
+  route3_202   KW p=1.2e-16  Holm MWU: {'NSGA-II default': '1.9e-08', 'SPEA2 default': '2.2e-10', 'MOEA/D default': '1.9e-08', 'RVEA default': '5.9e-10'}
+  route1_334   KW p=3.0e-07  Holm MWU: {'NSGA-II default': '3.0e-04', 'SPEA2 default': '3.6e-06', 'MOEA/D default': '3.0e-04', 'RVEA default': '2.8e-06'}
+
+== all default
+label       HQIEA default  NSGA-II default  SPEA2 default  MOEA/D default  RVEA default
+A-n32-k5            0.517            0.941          1.000           0.625         0.839
+A-n33-k5            0.486            0.928          1.000           0.651         0.804
+E-n101-k8           0.334            0.540          0.606           0.994         1.000
+M-n200-k16          0.281            0.477          0.501           1.000         0.883
+route2_199          0.582            0.881          1.000           0.923         0.980
+route3_202          0.492            0.795          0.958           0.939         1.000
+route1_334          0.698            0.874          0.937           0.952         1.000
+mean rank {'HQIEA default': 5.0, 'NSGA-II default': 3.43, 'SPEA2 default': 2.0, 'MOEA/D default': 2.71, 'RVEA default': 1.86}
+  A-n32-k5     KW p=9.6e-23  Holm MWU: {'NSGA-II default': '1.2e-10', 'SPEA2 default': '1.2e-10', 'MOEA/D default': '1.2e-03', 'RVEA default': '2.2e-10'}
+  A-n33-k5     KW p=1.7e-24  Holm MWU: {'NSGA-II default': '1.2e-10', 'SPEA2 default': '1.2e-10', 'MOEA/D default': '2.6e-05', 'RVEA default': '1.5e-09'}
+  E-n101-k8    KW p=6.3e-27  Holm MWU: {'NSGA-II default': '1.2e-10', 'SPEA2 default': '1.2e-10', 'MOEA/D default': '1.2e-10', 'RVEA default': '1.2e-10'}
+  M-n200-k16   KW p=4.9e-26  Holm MWU: {'NSGA-II default': '7.4e-10', 'SPEA2 default': '5.2e-10', 'MOEA/D default': '1.2e-10', 'RVEA default': '1.2e-10'}
+  route2_199   KW p=2.9e-15  Holm MWU: {'NSGA-II default': '9.2e-10', 'SPEA2 default': '2.0e-10', 'MOEA/D default': '1.4e-09', 'RVEA default': '3.3e-10'}
+  route3_202   KW p=2.5e-18  Holm MWU: {'NSGA-II default': '1.3e-10', 'SPEA2 default': '1.3e-10', 'MOEA/D default': '2.4e-10', 'RVEA default': '1.3e-10'}
+  route1_334   KW p=1.6e-11  Holm MWU: {'NSGA-II default': '1.7e-07', 'SPEA2 default': '4.7e-09', 'MOEA/D default': '3.5e-07', 'RVEA default': '6.7e-09'}
+
+HQIEA default  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +48.6%   +46.3%    +57.7%     +56.8%     +50.6%     +34.7%     +24.9%
+p       2.6e-08  2.6e-08   4.9e-07    2.5e-07    1.8e-07    9.2e-06    9.4e-07
+
+HQIEA default|accept  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +37.0%   +42.7%    +40.2%     +48.9%     +33.4%     +26.6%     +13.4%
+p       2.2e-08  2.8e-08   2.8e-08    2.8e-08    1.3e-08    2.8e-08    3.4e-04
+
+HQIEA default|periodic  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +43.2%   +53.3%    +55.5%     +60.7%     +44.5%     +43.0%     +28.1%
+p       3.2e-07  3.9e-08   3.9e-07    3.1e-07    7.7e-07    2.1e-07    8.0e-06
+
+HQIEA default  vs  HQIEA default|periodic
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change    +3.8%    -4.5%     +1.4%      -2.4%      +4.2%      -5.8%      -2.5%
+p       1.0e+00  1.0e+00   1.0e+00    1.0e+00    1.0e+00    9.4e-01    1.0e+00
+
+HQIEA default|none, no ARGC  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +23.7%   +24.4%    +35.5%     +38.3%     +48.3%     +37.7%     +26.4%
+p       5.6e-08  8.3e-07   2.6e-07    1.3e-08    1.3e-08    1.9e-08    5.2e-08
+
+HQIEA default|no ARGC  vs  HQIEA default
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change    +1.2%    -3.3%     +1.1%      +0.1%      +1.5%      -1.7%      +3.6%
+p       1.0e+00  1.4e-01   1.0e+00    1.0e+00    1.0e+00    1.0e+00    1.0e+00
+
+HQIEA default  vs  HQIEA default|none, no ARGC
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +20.1%   +17.6%    +16.4%     +13.4%      +1.6%      -2.1%      -1.2%
+p       6.2e-04  8.0e-03   1.9e-02    1.8e-01    1.0e+00    1.0e+00    1.0e+00
+
+HQIEA|no ARGC  vs  HQIEA
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change    -0.4%    +1.7%     +0.3%      +0.1%      +1.1%      -1.4%      +0.0%
+p       1.0e+00  1.0e+00   1.0e+00    1.0e+00    3.2e-01    1.0e+00    1.0e+00
+
+HQIEA  vs  HQIEA|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +26.0%   +26.9%    +12.0%     +16.2%      +7.4%      +4.3%      -2.8%
+p       3.6e-05  8.3e-06   8.3e-02    6.0e-02    2.4e-01    3.3e-01    3.8e-01
+
+HQIEA  vs  HQIEA default
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +13.8%    +8.7%     -2.5%      -4.5%     +14.0%     +21.5%      +8.7%
+p       4.3e-02  3.6e-01   1.0e+00    1.0e+00    1.2e-01    1.7e-04    1.2e-01
+
+Perm default  vs  HQIEA default
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change  +112.8%  +123.0%   +211.9%    +167.3%     +56.1%     +60.7%      +9.3%
+p       1.3e-08  1.3e-08   1.3e-08    1.3e-08    1.3e-08    1.3e-08    8.1e-03
+
+Perm default|none  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change  +203.1%  +216.1%   +405.1%    +381.4%    +143.6%    +135.4%     +47.6%
+p       1.3e-08  1.3e-08   1.3e-08    1.3e-08    1.3e-08    1.3e-08    1.3e-08
+
+Perm  vs  HQIEA
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +43.6%   +61.7%    +46.2%     +48.1%     +21.5%     +15.3%     -15.3%
+p       1.3e-08  1.3e-08   1.3e-07    5.2e-07    3.7e-05    6.3e-04    6.3e-04
+
+Perm|none  vs  HQIEA
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +87.0%  +100.8%   +206.6%    +182.6%     +88.0%     +79.9%     +62.8%
+p       1.3e-08  1.3e-08   1.3e-08    1.3e-08    1.3e-08    1.3e-08    1.3e-08
+
+Perm|none  vs  Perm
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +30.2%   +24.2%   +109.7%     +90.9%     +54.7%     +56.0%     +92.2%
+p       1.3e-08  1.3e-08   1.3e-08    1.3e-08    1.3e-08    1.3e-08    1.3e-08
+
+Perm|none relative to best of the five: {'A-n32-k5': np.float64(1.016), 'A-n33-k5': np.float64(1.049), 'E-n101-k8': np.float64(0.797), 'M-n200-k16': np.float64(0.5), 'route2_199': np.float64(0.849), 'route3_202': np.float64(0.747), 'route1_334': np.float64(0.629)}
+
+== tuned, all evaluated
+label       HQIEA  NSGA-II  SPEA2  MOEA/D   RVEA
+A-n32-k5    0.544    0.975  0.983   0.940  1.000
+A-n33-k5    0.577    0.913  0.946   0.956  1.000
+E-n101-k8   0.253    0.682  0.705   0.943  1.000
+M-n200-k16  0.188    0.499  0.516   1.000  0.941
+route2_199  0.421    0.804  0.961   1.000  0.995
+route3_202  0.417    0.832  0.948   1.000  0.961
+route1_334  0.357    0.574  0.808   1.000  0.868
+mean rank {'HQIEA': 5.0, 'NSGA-II': 3.86, 'SPEA2': 2.86, 'MOEA/D': 1.71, 'RVEA': 1.57}
+  A-n32-k5     KW p=1.9e-15  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  A-n33-k5     KW p=5.2e-18  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  E-n101-k8    KW p=2.0e-26  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  M-n200-k16   KW p=5.4e-27  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  route2_199   KW p=3.3e-20  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  route3_202   KW p=3.7e-18  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  route1_334   KW p=2.0e-24  Holm MWU: {'NSGA-II': '1.9e-09', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+
+HQIEA default  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +40.3%   +26.8%    +45.7%     +43.7%     +41.8%     +27.9%     +19.4%
+p       6.5e-08  7.8e-08   2.3e-06    4.3e-06    4.0e-07    2.4e-05    7.6e-06
+
+HQIEA default|accept  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +31.2%   +25.6%    +31.2%     +38.4%     +27.3%     +21.0%     +10.2%
+p       5.6e-08  2.0e-07   5.6e-08    5.6e-08    1.3e-08    7.8e-08    3.2e-03
+
+HQIEA default|periodic  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +35.8%   +31.6%    +43.2%     +48.9%     +36.1%     +34.9%     +22.5%
+p       2.1e-06  3.9e-08   1.5e-06    7.8e-07    4.7e-06    1.0e-06    2.1e-05
+
+HQIEA default  vs  HQIEA default|periodic
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change    +3.3%    -3.6%     +1.8%      -3.5%      +4.2%      -5.2%      -2.5%
+p       1.0e+00  1.0e+00   1.0e+00    1.0e+00    1.0e+00    9.1e-01    1.0e+00
+
+HQIEA default|none, no ARGC  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +21.4%   +15.5%    +31.2%     +33.6%     +45.0%     +34.2%     +25.6%
+p       3.1e-07  4.7e-07   3.1e-07    1.3e-08    1.3e-08    2.8e-08    2.8e-08
+
+HQIEA default|no ARGC  vs  HQIEA default
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change    +1.0%    -1.9%     +0.7%      -0.4%      +1.6%      -1.5%      +3.6%
+p       1.0e+00  5.4e-01   1.0e+00    1.0e+00    1.0e+00    1.0e+00    1.0e+00
+
+HQIEA default  vs  HQIEA default|none, no ARGC
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +15.6%    +9.8%    +11.1%      +7.6%      -2.2%      -4.7%      -4.9%
+p       6.7e-03  4.3e-02   9.4e-02    6.9e-01    6.9e-01    6.9e-01    8.2e-02
+
+HQIEA|no ARGC  vs  HQIEA
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change    -0.4%    +1.2%     +0.3%      +0.1%      +1.2%      -1.3%      +0.1%
+p       1.0e+00  1.0e+00   1.0e+00    1.0e+00    1.9e-01    1.0e+00    1.0e+00
+
+HQIEA  vs  HQIEA|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +23.8%   +18.1%    +10.5%     +14.6%      +7.1%      +3.9%      -3.2%
+p       4.2e-05  1.6e-05   9.9e-02    6.4e-02    2.6e-01    4.0e-01    4.0e-01
+
+HQIEA  vs  HQIEA default
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +10.1%    +5.4%     -5.4%      -6.4%     +10.1%     +17.3%      +4.2%
+p       9.3e-02  6.8e-01   7.3e-01    7.3e-01    6.2e-01    8.6e-04    7.3e-01
+
+Perm default  vs  HQIEA default
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change  +106.3%   +83.2%   +190.6%    +149.9%     +56.4%     +57.4%      +9.4%
+p       1.3e-08  1.3e-08   1.3e-08    1.3e-08    1.3e-08    1.3e-08    4.7e-03
+
+Perm default|none  vs  HQIEA default|none
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change  +188.6%  +132.6%   +341.1%    +315.0%    +141.9%    +127.7%     +49.6%
+p       1.3e-08  1.3e-08   1.3e-08    1.3e-08    1.3e-08    1.3e-08    1.3e-08
+
+Perm  vs  HQIEA
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +41.4%   +43.2%    +43.7%     +44.5%     +22.2%     +14.9%     -15.5%
+p       1.3e-08  1.3e-08   6.5e-08    4.1e-07    3.7e-05    5.7e-04    5.7e-04
+
+Perm|none  vs  HQIEA
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +83.3%   +69.7%   +190.1%    +165.4%     +91.7%     +75.7%     +64.0%
+p       1.3e-08  1.3e-08   1.3e-08    1.3e-08    1.3e-08    1.3e-08    1.3e-08
+
+Perm|none  vs  Perm
+        A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route2_199 route3_202 route1_334
+change   +29.6%   +18.5%   +101.9%     +83.7%     +56.9%     +53.0%     +94.0%
+p       1.3e-08  1.3e-08   1.3e-08    1.3e-08    1.3e-08    1.3e-08    1.3e-08
+
+Perm|none relative to best of the five: {'A-n32-k5': np.float64(0.998), 'A-n33-k5': np.float64(0.979), 'E-n101-k8': np.float64(0.733), 'M-n200-k16': np.float64(0.498), 'route2_199': np.float64(0.807), 'route3_202': np.float64(0.733), 'route1_334': np.float64(0.585)}
+
+== tuned, returned front without f3
+label       HQIEA  NSGA-II  SPEA2  MOEA/D   RVEA
+A-n32-k5    0.616    0.990  1.000   0.897  0.722
+A-n33-k5    0.596    0.964  1.000   0.947  0.791
+E-n101-k8   0.356    0.815  0.836   1.000  0.917
+M-n200-k16  0.270    0.627  0.638   1.000  0.873
+route2_199  0.529    0.874  1.000   0.949  0.880
+route3_202  0.498    0.897  0.992   1.000  0.879
+route1_334  0.473    0.694  0.909   1.000  0.779
+mean rank {'HQIEA': 5.0, 'NSGA-II': 3.29, 'SPEA2': 1.86, 'MOEA/D': 1.71, 'RVEA': 3.14}
+  A-n32-k5     KW p=5.5e-24  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '2.3e-05'}
+  A-n33-k5     KW p=1.5e-21  Holm MWU: {'NSGA-II': '1.5e-10', 'SPEA2': '1.5e-10', 'MOEA/D': '1.5e-10', 'RVEA': '2.4e-09'}
+  E-n101-k8    KW p=9.9e-21  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  M-n200-k16   KW p=1.4e-26  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  route2_199   KW p=6.5e-19  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  route3_202   KW p=3.9e-18  Holm MWU: {'NSGA-II': '1.2e-10', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+  route1_334   KW p=3.0e-23  Holm MWU: {'NSGA-II': '1.1e-09', 'SPEA2': '1.2e-10', 'MOEA/D': '1.2e-10', 'RVEA': '1.2e-10'}
+
+Perm|none relative to best of the five: {'A-n32-k5': np.float64(1.005), 'A-n33-k5': np.float64(1.036), 'E-n101-k8': np.float64(0.855), 'M-n200-k16': np.float64(0.609), 'route2_199': np.float64(0.868), 'route3_202': np.float64(0.798), 'route1_334': np.float64(0.688)}
+
+ instance                     A-n32-k5  A-n33-k5  E-n101-k8  M-n200-k16  route1_334  route2_199  route3_202
+label                                                                                                     
+HQIEA                            64.0      90.0       95.0        88.0       151.0       172.0       151.0
+HQIEA default                    33.0      38.0       44.0        49.0       129.0       111.0       106.0
+HQIEA default|accept             28.0      36.0       42.0        29.0       111.0        90.0        97.0
+HQIEA default|no ARGC            33.0      41.0       44.0        44.0       133.0       107.0       100.0
+HQIEA default|none               15.0      19.0       25.0        27.0        78.0        59.0        62.0
+HQIEA default|none, no ARGC      19.0      25.0       29.0        33.0       115.0        80.0        73.0
+HQIEA default|periodic           32.0      38.0       49.0        42.0       133.0       115.0        96.0
+HQIEA|no ARGC                    65.0      98.0       92.0        86.0       147.0       176.0       163.0
+HQIEA|none                       47.0      46.0       71.0        59.0       137.0       121.0       123.0
+MOEA/D                          126.0     124.0      124.0       122.0       115.0       122.0       120.0
+MOEA/D default                  122.0     124.0       82.0        65.0        73.0        76.0        71.0
+NSGA-II                          80.0      80.0       80.0        79.0        80.0        80.0        80.0
+NSGA-II default                  68.0      69.0       39.0        43.0       114.0        89.0        87.0
+Perm                             43.0      45.0       42.0        42.0       114.0        88.0        86.0
+Perm default                     72.0     126.0       38.0        37.0       141.0       113.0        96.0
+Perm default|none                60.0     110.0       47.0        40.0       107.0        83.0        72.0
+Perm|none                       132.0     165.0       59.0        55.0       103.0       108.0        88.0
+RVEA                             22.0      23.0       20.0        18.0        25.0        26.0        26.0
+RVEA default                     22.0      20.0       16.0        17.0        22.0        23.0        22.0
+SPEA2                            80.0      80.0       78.0        80.0        80.0        80.0        80.0
+SPEA2 default                   102.0      88.0       44.0        46.0       113.0        94.0        87.0
+
+ARGC firing % and restarts
+                                    f                                                                restarts                                                               
+instance                    A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route1_334 route2_199 route3_202 A-n32-k5 A-n33-k5 E-n101-k8 M-n200-k16 route1_334 route2_199 route3_202
+label                                                                                                                                                                      
+HQIEA                            1.0      2.0       1.0        1.0        1.0        1.0        2.0     71.0     63.0      70.0       73.0       72.0       69.0       70.0
+HQIEA default                    2.0      2.0       4.0        4.0        4.0        6.0        4.0     40.0     39.0      40.0       40.0       37.0       36.0       37.0
+HQIEA default|accept             8.0     11.0      21.0       21.0       28.0       30.0       28.0     21.0     21.0      12.0       10.0        6.0        9.0        8.0
+HQIEA default|no ARGC            2.0      3.0       5.0        4.0        4.0        6.0        4.0     40.0     39.0      39.0       40.0       36.0       36.0       37.0
+HQIEA default|none              77.0     80.0      70.0       64.0       49.0       65.0       59.0      0.0      0.0       0.0        0.0        0.0        0.0        0.0
+HQIEA default|none, no ARGC     48.0     53.0      43.0       32.0       28.0       34.0       33.0      0.0      0.0       0.0        0.0        0.0        0.0        0.0
+HQIEA default|periodic           0.0      0.0       0.0        0.0        0.0        0.0        0.0     47.0     47.0      47.0       47.0       47.0       47.0       47.0
+HQIEA|no ARGC                    1.0      2.0       1.0        1.0        0.0        1.0        1.0     71.0     64.0      68.0       73.0       73.0       68.0       70.0
+HQIEA|none                      60.0     62.0      54.0       49.0       31.0       37.0       36.0      0.0      0.0       0.0        0.0        0.0        0.0        0.0
+Perm                             0.0      0.0       0.0        0.0        0.0        0.0        0.0     77.0     78.0      79.0       79.0       75.0       77.0       76.0
+Perm default                     0.0      0.0       0.0        0.0        0.0        0.0        0.0     33.0     28.0      42.0       41.0       37.0       38.0       38.0
+Perm default|none                1.0      0.0       0.0        0.0        0.0        0.0        0.0      0.0      0.0       0.0        0.0        0.0        0.0        0.0
+Perm|none                        0.0      0.0       0.0        0.0        0.0        0.0        0.0      0.0      0.0       0.0        0.0        0.0        0.0        0.0
+
+== distinct vehicle counts per returned front (median, max) and range
+HQIEA {'A-n32-k5': (1, 1, 5, 5), 'A-n33-k5': (1, 1, 5, 5), 'E-n101-k8': (1, 1, 8, 8), 'M-n200-k16': (1, 2, 17, 18), 'route1_334': (1, 1, 6, 6), 'route2_199': (1, 1, 6, 6), 'route3_202': (1, 1, 6, 6)}
+NSGA-II {'A-n32-k5': (1, 1, 5, 5), 'A-n33-k5': (1, 1, 5, 5), 'E-n101-k8': (1, 1, 8, 8), 'M-n200-k16': (1, 1, 17, 17), 'route1_334': (1, 1, 6, 6), 'route2_199': (1, 1, 6, 6), 'route3_202': (1, 1, 6, 6)}
+SPEA2 {'A-n32-k5': (1, 1, 5, 5), 'A-n33-k5': (1, 1, 5, 5), 'E-n101-k8': (1, 1, 8, 8), 'M-n200-k16': (1, 1, 17, 17), 'route1_334': (1, 1, 6, 6), 'route2_199': (1, 1, 6, 6), 'route3_202': (1, 1, 6, 6)}
+MOEA/D {'A-n32-k5': (1, 1, 5, 5), 'A-n33-k5': (1, 1, 5, 5), 'E-n101-k8': (1, 1, 8, 8), 'M-n200-k16': (1, 1, 17, 17), 'route1_334': (1, 1, 6, 6), 'route2_199': (1, 1, 6, 6), 'route3_202': (1, 1, 6, 6)}
+RVEA {'A-n32-k5': (1, 1, 5, 5), 'A-n33-k5': (1, 1, 5, 5), 'E-n101-k8': (1, 1, 8, 8), 'M-n200-k16': (1, 1, 17, 17), 'route1_334': (1, 1, 6, 6), 'route2_199': (1, 1, 6, 6), 'route3_202': (1, 1, 6, 6)}
+
+== Spearman correlation, 20k random permutations | pooled front of the best baseline runs
+A-n32-k5     f1f2:0.70|0.46 f2f3:1.00|1.00 f1f4:0.97|0.93 f2f4:0.73|0.51 f1f5:0.15|-0.16 f2f5:0.27|0.21
+A-n33-k5     f1f2:0.74|-0.02 f2f3:1.00|1.00 f1f4:0.98|0.81 f2f4:0.76|0.14 f1f5:0.18|-0.20 f2f5:0.28|0.34
+E-n101-k8    f1f2:0.68|0.58 f2f3:1.00|1.00 f1f4:0.92|0.92 f2f4:0.67|0.59 f1f5:0.11|0.39 f2f5:0.21|0.53
+M-n200-k16   f1f2:0.70|0.75 f2f3:1.00|1.00 f1f4:0.93|0.95 f2f4:0.68|0.77 f1f5:0.13|0.13 f2f5:0.24|0.30
+route2_199   f1f2:0.59|0.31 f2f3:1.00|1.00 f1f4:0.50|0.28 f2f4:0.33|-0.04 f1f5:0.19|-0.04 f2f5:0.31|0.16
+route3_202   f1f2:0.56|0.33 f2f3:1.00|1.00 f1f4:0.49|0.49 f2f4:0.23|-0.03 f1f5:0.18|0.07 f2f5:0.27|0.26
+route1_334   f1f2:0.29|0.25 f2f3:1.00|1.00 f1f4:0.41|0.41 f2f4:0.11|-0.05 f1f5:0.07|-0.05 f2f5:0.16|0.33

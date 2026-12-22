@@ -160,12 +160,36 @@ A-n32-k5 -1.5% p=0.85, E-n101-k8 -0.7% p=0.89, route2_199 -10.7% p=0.39) -- the
 same "screen noise, not a real effect" pattern as section 12d/13c. No default
 changed; population size does not explain QIEA's relative standing against
 MOEA/D and RVEA.
+
+Revision additions (2026-12, after the PDP 2027 reviews; logs.txt section 18):
+  - engine="numba" runs guide selection, replacement, decode and evaluation as compiled
+    kernels (fast.py); engine="python" keeps the original interpreted loops as reference.
+    Same seed -> bit-identical result. To allow this, random numbers are now drawn in
+    bulk per generation and argsort is stable, so seeds do not reproduce pre-2026-12 runs.
+  - run(max_evals=B) stops on an evaluation budget; restart evaluations are charged to it.
+  - restart_trigger: "size" (original: archive SIZE exceeds its historical maximum),
+    "accept" (any new non-dominated solution enters) or "periodic".
+  - variation: "angle" (original), "angle+inv" (original, then reverse a random tour
+    segment by permuting the angles that encode it) or "perm" (order crossover +
+    inversion directly on permutations, no angles). Everything else is shared.
+  - normalize: divide each objective by its current population range in Tchebycheff.
 """
 import numpy as np
 
+import fast
 
-def tchebycheff(f, w, z_ideal, eps=1e-6):
-    return np.max(np.maximum(w, eps) * np.abs(f - z_ideal))
+
+def tchebycheff(f, w, z_ideal, eps=1e-6, scale=1.0):
+    return np.max(np.maximum(w, eps) * (np.abs(f - z_ideal) / scale))
+
+
+def order_crossover(receiver, donor, a, b):
+    """OX as in pymoo: donor[a..b] kept in place, the rest filled in receiver order."""
+    seg = donor[a : b + 1]
+    inside = np.zeros(len(donor), dtype=bool)
+    inside[seg] = True
+    rest = receiver[~inside[receiver]]
+    return np.concatenate([rest[:a], seg, rest[a:]])
 
 
 class QIEA:
@@ -200,7 +224,23 @@ class QIEA:
         restart_patience=10,
         restart_fraction=0.5,
         seed=0,
+        engine="numba",
+        threads=1,
+        evaluator=None,
+        restart_trigger="size",
+        variation="angle",
+        normalize=False,
+        inversion_prob=1.0,
+        crossover_prob=1.0,
+        theta_scale=1.0,
+        mutation_scale=1.0,
     ):
+        assert engine in ("numba", "python")
+        assert restart_trigger in ("size", "accept", "periodic")
+        assert variation in ("angle", "angle+inv", "perm")
+        self.engine, self.threads, self.evaluator = engine, threads, evaluator
+        self.restart_trigger, self.variation, self.normalize = restart_trigger, variation, normalize
+        self.inversion_prob, self.crossover_prob = inversion_prob, crossover_prob
         self.problem = problem
         self.decode_mode = decode
         self.n_var = problem.n_var
@@ -223,9 +263,11 @@ class QIEA:
             auto_min, auto_max = self._default_theta_bounds(decode, self.n_var)
             theta_min = auto_min if theta_min is None else theta_min
             theta_max = auto_max if theta_max is None else theta_max
-        self.theta_max = theta_max
-        self.theta_min = theta_min
-        self.mutation_prob = mutation_prob if mutation_prob is not None else self._default_mutation_prob(decode, self.n_var)
+        self.theta_max = theta_max * theta_scale
+        self.theta_min = theta_min * theta_scale
+        self.mutation_prob = mutation_scale * (
+            mutation_prob if mutation_prob is not None else self._default_mutation_prob(decode, self.n_var)
+        )
         self.diversity_window = diversity_window
         self.diversity_stagnation_tol = diversity_stagnation_tol
         self.rotation_boost_multiplier = rotation_boost_multiplier
@@ -233,8 +275,11 @@ class QIEA:
         self.restart_patience = restart_patience
         self.restart_fraction = restart_fraction
 
-        self.theta = self.rng.uniform(0.0, np.pi / 2, size=(self.H, self.n_var))
+        self.theta = self._random_solutions(self.H)
         self.F = None
+        self.n_evals = 0
+        self.n_boosts = 0
+        self.scale = np.ones(self.n_obj)
         self.z_ideal = np.full(self.n_obj, np.inf)
         self.history_diversity = []
         self.archive_X, self.archive_F = [], []
@@ -242,14 +287,27 @@ class QIEA:
         self._gens_since_growth = 0
         self.n_restarts = 0
 
+    def _random_solutions(self, k):
+        if self.variation == "perm":
+            return np.array([self.rng.permutation(self.n_var) for _ in range(k)])
+        return self.rng.uniform(0.0, np.pi / 2, size=(k, self.n_var))
+
     # -- decode / evaluate --------------------------------------------------
     def decode(self, theta):
+        if self.variation == "perm":
+            return theta.copy()
         if self.decode_mode == "continuous":
             return self.xl + np.sin(theta) ** 2 * (self.xu - self.xl)
-        return np.argsort(theta)
+        return np.argsort(theta, kind="stable")
 
     def evaluate_population(self, theta_pop):
-        X = np.array([self.decode(t) for t in theta_pop])
+        self.n_evals += len(theta_pop)
+        if self.evaluator is not None:
+            return None, self.evaluator(theta_pop)
+        if self.engine == "numba" and self.decode_mode == "permutation" and self.variation != "perm":
+            X = (fast.decode_batch_par if self.threads > 1 else fast.decode_batch)(theta_pop)
+        else:
+            X = np.array([self.decode(t) for t in theta_pop])
         out = {}
         self.problem._evaluate(X, out)
         return X, out["F"]
@@ -272,87 +330,153 @@ class QIEA:
         direction = np.sign(guide_theta - theta)
         return np.clip(theta + step * direction, 0.0, np.pi / 2)
 
+    # The next two are used by diag_qiea_generation_trace.py only; _offspring() applies
+    # the same operations to the whole population at once.
     def quantum_crossover(self, theta_a, theta_b):
-        mask = self.rng.random(self.n_var) < 0.5
-        child = np.where(mask, theta_a, theta_b)
-        return child
+        return np.where(self.rng.random(self.n_var) < 0.5, theta_a, theta_b)
 
     def quantum_mutation(self, theta, prob):
-        mask = self.rng.random(self.n_var) < prob
-        theta = theta.copy()
-        theta[mask] = np.pi / 2 - theta[mask]  # continuous analog of a qubit flip
-        return theta
+        return np.where(self.rng.random(self.n_var) < prob, np.pi / 2 - theta, theta)
+
+    def _reverse_segment(self, theta, a, b):
+        """Reverse positions a..b of the decoded tour by permuting the angles."""
+        order = np.argsort(theta, axis=1, kind="stable")
+        vals = np.take_along_axis(theta, order, axis=1)
+        pos = np.arange(self.n_var)
+        inside = (pos >= a[:, None]) & (pos <= b[:, None])
+        src = np.where(inside, a[:, None] + b[:, None] - pos, pos)
+        out = np.empty_like(theta)
+        np.put_along_axis(out, np.take_along_axis(order, src, axis=1), vals, axis=1)
+        return out
+
+    def _segments(self):
+        """One random cut pair a < b per subproblem."""
+        a = self.rng.integers(self.n_var, size=self.H)
+        b = (a + self.rng.integers(1, self.n_var, size=self.H)) % self.n_var
+        return np.minimum(a, b), np.maximum(a, b)
+
+    def _guides(self):
+        if self.engine == "numba":
+            return fast.guides(self.F, self.weights, self.neighbors, self.z_ideal, self.scale)
+        g = np.empty(self.H, dtype=np.int64)
+        for i in range(self.H):
+            nbrs = self.neighbors[i]
+            scal = [tchebycheff(self.F[j], self.weights[i], self.z_ideal, scale=self.scale) for j in nbrs]
+            g[i] = nbrs[int(np.argmin(scal))]
+        return g
+
+    def _offspring(self, step, mut_p):
+        """All H children of one generation; every random number is drawn here."""
+        rng, H, n = self.rng, self.H, self.n_var
+        mates = self.neighbors[np.arange(H), rng.integers(self.T, size=H)]
+        if self.variation == "perm":
+            a, b = self._segments()
+            c, d = self._segments()
+            do_x, do_inv = rng.random(H) < self.crossover_prob, rng.random(H) < self.inversion_prob
+            child = self.theta.copy()
+            for i in range(H):
+                if do_x[i]:
+                    child[i] = order_crossover(self.theta[i], self.theta[mates[i]], a[i], b[i])
+                if do_inv[i]:
+                    child[i, c[i] : d[i] + 1] = child[i, c[i] : d[i] + 1][::-1].copy()
+            return child
+        guides = self._guides()
+        child = np.where(rng.random((H, n)) < 0.5, self.theta, self.theta[mates])
+        child = np.clip(child + step * np.sign(self.theta[guides] - child), 0.0, np.pi / 2)
+        child = np.where(rng.random((H, n)) < mut_p, np.pi / 2 - child, child)  # qubit flip
+        if self.variation == "angle+inv":
+            a, b = self._segments()
+            do = rng.random(H) < self.inversion_prob
+            child[do] = self._reverse_segment(child, a, b)[do]
+        return child
+
+    def _replace(self, new_theta, new_F):
+        if self.engine == "numba":
+            fast.replace(self.theta, self.F, new_theta, new_F, self.weights, self.neighbors,
+                         self.z_ideal, self.scale)
+            return
+        for i in range(self.H):
+            for j in self.neighbors[i]:
+                if tchebycheff(new_F[i], self.weights[j], self.z_ideal, scale=self.scale) <= tchebycheff(
+                    self.F[j], self.weights[j], self.z_ideal, scale=self.scale
+                ):
+                    self.theta[j] = new_theta[i]
+                    self.F[j] = new_F[i]
 
     # -- main loop --------------------------------------------------------------
-    def run(self, n_gen, verbose=False):
+    def run(self, n_gen=None, max_evals=None, verbose=False, callback=None):
+        """Stop after n_gen generations, or once max_evals would be exceeded (restart
+        evaluations count). The step schedule follows the matching progress measure."""
+        assert (n_gen is None) != (max_evals is None)
         _, F = self.evaluate_population(self.theta)
-        self.F = F
+        self.F = F.copy()
         self.z_ideal = np.minimum(self.z_ideal, F.min(axis=0))
         self._update_archive(self.theta, F)
 
-        for gen in range(n_gen):
-            step, boosted = self.rotation_angle(gen, n_gen)
+        gen = 0
+        while (gen < n_gen) if n_gen is not None else (self.n_evals + self.H <= max_evals):
+            if n_gen is not None:
+                step, boosted = self.rotation_angle(gen, n_gen)
+            else:
+                step, boosted = self.rotation_angle(self.n_evals, max_evals)
+            self.n_boosts += boosted
             mut_p = self.mutation_prob * (self.mutation_boost_multiplier if boosted else 1.0)
+            if self.normalize:
+                self.scale = np.maximum(self.F.max(axis=0) - self.z_ideal, 1e-12)
 
-            new_theta = np.empty_like(self.theta)
-            for i in range(self.H):
-                nbrs = self.neighbors[i]
-                scal = [tchebycheff(self.F[j], self.weights[i], self.z_ideal) for j in nbrs]
-                guide = nbrs[int(np.argmin(scal))]
-
-                mate = nbrs[self.rng.integers(len(nbrs))]
-                child = self.quantum_crossover(self.theta[i], self.theta[mate])
-                child = self.rotate_toward(child, self.theta[guide], step)
-                child = self.quantum_mutation(child, mut_p)
-                new_theta[i] = child
-
+            new_theta = self._offspring(step, mut_p)
             _, new_F = self.evaluate_population(new_theta)
             self.z_ideal = np.minimum(self.z_ideal, new_F.min(axis=0))
-
-            for i in range(self.H):
-                for j in self.neighbors[i]:
-                    if tchebycheff(new_F[i], self.weights[j], self.z_ideal) <= tchebycheff(
-                        self.F[j], self.weights[j], self.z_ideal
-                    ):
-                        self.theta[j] = new_theta[i]
-                        self.F[j] = new_F[i]
+            self._replace(new_theta, new_F)
 
             self.history_diversity.append(self.diversity())
-            self._update_archive(self.theta, self.F)
+            accepted = self._update_archive(self.theta, self.F)
 
-            if len(self.archive_F) > self._best_archive_size:
-                self._best_archive_size = len(self.archive_F)
-                self._gens_since_growth = 0
-            else:
-                self._gens_since_growth += 1
+            grew = len(self.archive_F) > self._best_archive_size
+            self._best_archive_size = max(self._best_archive_size, len(self.archive_F))
+            progress = {"size": grew, "accept": accepted, "periodic": False}[self.restart_trigger]
+            self._gens_since_growth = 0 if progress else self._gens_since_growth + 1
             if self.restart_patience is not None and self._gens_since_growth >= self.restart_patience:
-                self._do_restart()
+                k = max(1, int(round(self.restart_fraction * self.H)))
+                if max_evals is None or self.n_evals + k <= max_evals:
+                    self._do_restart()
                 self._gens_since_growth = 0
 
-            if verbose and gen % max(1, n_gen // 10) == 0:
+            gen += 1
+            if callback is not None:
+                callback(self)
+            if verbose and gen % 50 == 1:
                 print(f"gen {gen:4d}  step={step:.4f}  boosted={boosted}  |archive|={len(self.archive_F)}")
-
+        self.n_gen = gen
         return self._pareto_result()
 
     def _do_restart(self):
-        """Plateau-gated diversity reinjection: reseed a fraction of subproblems to
-        fresh random theta when the archive has stopped growing for restart_patience
-        generations -- elitist (untouched individuals keep their converged state), see
-        logs.txt section 14g/15 for the rationale (the fixed-tol diversity-stagnation
-        escape essentially never fires once truly converged, per section 12's finding)."""
+        """Reseed a random fraction of the subproblems with fresh solutions. The archive
+        is untouched; see the module docstring for the rationale."""
         k = max(1, int(round(self.restart_fraction * self.H)))
         idx = self.rng.choice(self.H, size=k, replace=False)
-        self.theta[idx] = self.rng.uniform(0.0, np.pi / 2, size=(k, self.n_var))
+        self.theta[idx] = self._random_solutions(k)
         _, F_new = self.evaluate_population(self.theta[idx])
         self.F[idx] = F_new
         self.z_ideal = np.minimum(self.z_ideal, F_new.min(axis=0))
         self.n_restarts += 1
 
     def _update_archive(self, theta_pop, F):
-        X = np.array([self.decode(t) for t in theta_pop])
-        self.archive_X.extend(list(X))
-        self.archive_F.extend(list(F))
+        """Merge the population into the archive; True if a new objective vector stays."""
+        before = {f.tobytes() for f in self.archive_F}
+        fresh = []  # rows not archived yet; a converged population is mostly repeats
+        for i, f in enumerate(F):
+            key = f.tobytes()
+            if key not in before:
+                before.add(key)
+                fresh.append(i)
+        if not fresh:
+            return False
+        old = {id(f) for f in self.archive_F}
+        self.archive_X.extend(self.decode(theta_pop[i]) for i in fresh)
+        self.archive_F.extend(F[i].copy() for i in fresh)
         self._prune_archive()
+        return any(id(f) not in old for f in self.archive_F)
 
     def _prune_archive(self, cap=500):
         F = np.array(self.archive_F)

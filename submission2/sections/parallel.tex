@@ -1,71 +1,132 @@
-% Budget: ~1 page. Measured part: logs.txt section 17 (src/diag_qiea_profile.py,
-% results/diag_qiea_profile*.txt). Framing follows submission2.txt section 8
-% ("profiling-guided performance engineering") -- confirm with co-authors.
-\section{Runtime Profile and Parallel Design}
+% Numbers: results/rev_scaling_intra.json, rev_scaling_throughput.json (src/exp_scaling.py),
+% rev_runtime.json (src/exp_runtime.py), rev_long (src/exp_long.py).
+\section{Runtime and Parallel Performance}
 \label{sec:parallel}
 
-Before parallelizing anything, we measured where a run spends its time. On a
-laptop with an Intel Core i7-12700H and BLAS pinned to one thread, we timed full 500-generation
-runs (3 seeds, medians) on a small, a medium and a large instance, and split the
-wall-clock time into three parts: fitness evaluation (route split and the five
-objectives), archive maintenance, and everything else, i.e., guide selection,
-variation operators and neighborhood replacement. We used low-overhead timers for
-the shares and a separate cProfile run only to rank functions, since cProfile
-inflates pure-Python code.
+\subsection{Implementations and measurement}
+Within a generation, the $H$ children are independent, so decoding and evaluation can be
+distributed over workers. Guide selection, sequential replacement and the archive update
+remain serial. We measure four implementations:
+\begin{itemize}
+\item \emph{Interpreted, serial}: plain Python loops with NumPy, our starting point.
+\item \emph{Interpreted, processes}: decoding and evaluation in interpreted Python on
+  persistent worker processes; guide selection and replacement are compiled.
+\item \emph{Compiled, processes}: as above, with decoding and evaluation compiled by
+  Numba~\cite{lam2015numba}.
+\item \emph{Compiled, threads}: everything compiled; decoding and evaluation run in a
+  Numba parallel loop.
+\end{itemize}
+Worker processes exchange angles and objectives through shared memory and are woken
+through pipes, so no arrays are serialized. All random numbers are drawn by the main
+thread. We verified on all seven instances that every implementation returns
+bit-identical fronts for the same seed, so the choice affects runtime only.
 
+The machine is a laptop with an Intel Core i7-12700H (6 performance cores with two
+hardware threads each and 8 efficiency cores) and 62\,GiB of memory, running Python~3.12,
+NumPy~2.5.2 and Numba~0.68.1. Workers are pinned to the performance cores first, then to
+the efficiency cores, and last to the second hardware threads. We report the median wall-clock
+time of complete runs (63\,000 evaluations, default configuration, same seed; 3--7
+repetitions after a warm-up).
+
+\subsection{End-to-end runtime of one run}
 \begin{table}[t]
 \centering
-\caption{Runtime breakdown of one HQIEA-ARGC run (500 generations, median of 3
-seeds). $S_{\max}$: Amdahl bound on speedup if only evaluation is parallelized.}
-\label{tab:profile}
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\caption{End-to-end time of one run in seconds (median) by number of workers. Bold:
+fastest per instance. $S_{\max}$: Amdahl bound for the
+compiled version from its serial evaluation share.}
+\label{tab:runtime}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
-Instance & $n$ & Time & Eval. & Archive & Other & $S_{\max}$ \\
+ & A-n32-k5 & route2\_199 & route1\_334 \\
 \midrule
-A-n32-k5    & 31  & 7.7\,s  & 29\% & 2\% & 68\% & 1.4$\times$ \\
-route2\_199 & 198 & 16.2\,s & 63\% & 2\% & 35\% & 2.7$\times$ \\
-route1\_334 & 333 & 24.2\,s & 73\% & 2\% & 25\% & 3.7$\times$ \\
+Interpreted, serial          & 9.53 & 20.34 & 29.41 \\
+Interpreted, 1 process       & 3.24 & 12.88 & 21.53 \\
+Interpreted, 6 processes     & 1.12 & 3.59 & 5.99 \\
+Interpreted, 14 processes    & 0.89 & 2.64 & 4.32 \\
+Interpreted, 20 processes    & 1.01 & 2.78 & 5.01 \\
+\midrule
+Compiled, serial             & 0.25 & 1.11 & 1.80 \\
+Compiled, 6 processes        & 0.36 & 0.95 & 1.37 \\
+Compiled, 14 processes       & 0.41 & 1.00 & 1.43 \\
+\midrule
+Compiled, 2 threads          & \textbf{0.21} & 0.85 & 1.36 \\
+Compiled, 6 threads          & 0.24 & 0.79 & 1.16 \\
+Compiled, 10 threads         & 0.25 & \textbf{0.77} & \textbf{1.13} \\
+Compiled, 20 threads         & 0.30 & 0.79 & 1.14 \\
+\midrule
+Evaluation share (compiled)  & 22\% & 40\% & 50\% \\
+$S_{\max}$                   & 1.3$\times$ & 1.7$\times$ & 2.0$\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\Cref{tab:profile} shows the result. Evaluation takes 29--73\% of the runtime and
-its share grows with instance size, but each call is cheap: 0.03--0.27\,ms, so a
-whole generation's batch of 126 evaluations costs only 4--34\,ms. Archive
-maintenance is negligible at about 2\%. The remaining time is almost constant
-across instances (5.2--6.0\,s per run) and comes mostly from one source: the
-Tchebycheff function is called about 1.9 million times per run (500 generations
-$\times$ 126 subproblems $\times$ 10 neighbors $\times$ 3 calls), each time on a
-5-element array. The cost is interpreter and library call overhead, not
-arithmetic. The restart adds 0--5\% to the runtime, all of it from the extra
-evaluations it triggers.
+\Cref{tab:runtime} and \cref{fig:scaling} give the results. With interpreted evaluation,
+processes appear to scale: 14 workers are 3.6--5.0$\times$ faster than one. But
+compiling the code makes a \emph{single} core 16--39$\times$ faster than the interpreted
+serial version, and that single core also beats 14 interpreted processes by
+2.4--3.6$\times$. Parallel speedup over an interpreted baseline would therefore have been
+a misleading result.
 
-These numbers bound what parallel evaluation alone can achieve. By Amdahl's law,
-even with unlimited workers the speedup cannot exceed 1.4$\times$ on the small
-instance and 3.7$\times$ on the largest (\cref{tab:profile}). Moreover, the
-per-generation batch is small enough that distributing it across processes risks
-costing more in communication than it saves. The profile therefore suggests a
-different order of work:
-\begin{enumerate}
-\item \emph{Remove the serial overhead.} Guide selection can compute all
-  Tchebycheff values with a single array operation per generation. Replacement is
-  sequential, because a neighbor's solution can change within the loop, but the
-  child's scores can be computed in advance and the current scores kept in an
-  array, which preserves the exact semantics. Evaluation can be compiled with
-  Numba.
-\item \emph{Parallelize at the right level.} Within one run, evaluation of a batch
-  is independent across children, and because all random numbers are drawn in the
-  main process, a parallel run with the same seed should produce the same result
-  as a serial one; we verify this before timing anything. We compare process-based (multiprocessing) and thread-based (Numba
-  \texttt{prange}) parallel evaluation. Across runs, the 1{,}050 independent runs
-  of the full study (7 instances $\times$ 5 algorithms $\times$ 30 seeds) are
-  embarrassingly parallel.
-\item \emph{Account for the hybrid CPU.} The i7-12700H has 6 performance cores
-  (12 threads) and 8 efficiency cores. Speedup curves are expected to bend once
-  work spills onto the efficiency cores, so we measure performance-core-only,
-  efficiency-core-only and mixed placements.
-\end{enumerate}
+After compilation there is little left to parallelize. Decoding and evaluating
+a batch of 126 children takes about 0.1--1.8\,ms, and evaluation accounts for 22--50\% of the runtime,
+which bounds the speedup at 1.3--2.0$\times$. Threads come fairly close to this bound: the best
+speedups are 1.2$\times$ (2 threads), 1.4$\times$ and 1.6$\times$ (10 threads).
+Processes pay for synchronization in every generation. They reach at most
+1.2$\times$ and 1.3$\times$ on the two larger instances and are slower than serial execution for every
+worker count on A-n32-k5. Using more than 10 threads never helps.
 
-% TODO: results of steps 1-3 go in Sec. experiments (runtime subsection).
-% Do NOT state speedups here until measured.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/scaling.pdf}
+\caption{Speedup against the number of workers. Compiled variants are relative to the
+compiled serial run, interpreted processes to one interpreted process, and independent
+runs show throughput relative to one run at a time. In the shaded range, additional
+workers are placed on efficiency cores; beyond it, on second hardware threads.}
+\label{fig:scaling}
+\end{figure*}
+
+\subsection{Independent runs}
+An experimental study needs many independent runs, which is a better use of
+the cores. With one compiled serial run per core, throughput grows by 4.8--5.3$\times$ on the 6
+performance cores and by 7.4--9.1$\times$ on all 14 cores, a parallel efficiency
+of 80--88\% and 53--65\%. The hybrid design explains part of the loss: with all cores
+busy, a run takes 1.3--1.5$\times$ as long on an efficiency core as on a performance core.
+In addition, runs on the performance cores themselves become 24--66\% slower than
+in isolation, which is consistent with lower clock rates and shared memory
+bandwidth under full load. Hardware threads change throughput by only $-3$ to $+9\%$.
+
+\subsection{Runtime compared with the baselines}
+\Cref{tab:algtime} compares the five algorithms on one performance core with the same compiled
+evaluator. HQIEA is 3.6--9.4$\times$ faster than RVEA, the fastest baseline. This reflects
+the implementations more than the algorithms: HQIEA's selection and replacement are compiled,
+whereas pymoo's operators run in Python, and its MOEA/D creates one
+child at a time.
+
+\begin{table}[t]
+\centering
+\caption{Time of one tuned run in seconds (63\,000 evaluations, one performance core, median
+of 3 seeds, same compiled evaluator).}
+\label{tab:algtime}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Instance & HQIEA & NSGA-II & SPEA2 & MOEA/D & RVEA \\
+\midrule
+A-n32-k5    & 0.30 & 3.86 & 5.56 & 15.42 & 2.81 \\
+route2\_199 & 1.06 & 4.97 & 7.47 & 17.91 & 4.88 \\
+route1\_334 & 1.73 & 6.94 & 9.72 & 20.59 & 6.15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Does more time help?} Since HQIEA's runs are short, we also gave its tuned version
+ten times the evaluations (630\,000). A run then takes 3.5\,s on A-n32-k5, but 37\,s on route2\_199
+and 43\,s on route1\_334, about twice as long as MOEA/D (single timed runs), because the archive grows. Relative to the best
+algorithm at 63\,000 evaluations, its HV rises to 42--73\% on the CVRPLIB instances, where
+it stays significantly below every baseline (Mann--Whitney, $p<0.05$). On the Sibiu routes it reaches
+83--94\%. It is then indistinguishable from NSGA-II on route2\_199 and route3\_202, and on
+route1\_334 it exceeds NSGA-II, SPEA2 and RVEA and does not differ significantly from
+MOEA/D ($p=0.06$). HQIEA is thus less efficient per evaluation rather than unable to find good
+solutions on the large instances. This narrower gap costs ten times the evaluations and, on
+the Sibiu routes, more time than any baseline.

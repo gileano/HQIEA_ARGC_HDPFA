@@ -1087,3 +1087,29 @@ IMPLEMENTATION LOG — Paper 2 (updated 2026-08-12)
        - Measurement noise: the first run of a series was up to ~7% slower
          than the others (e.g. 8.33s vs 7.81s), consistent with laptop
          turbo/thermal behavior. Take medians and use warm-up runs.
+
+================================================================================
+18. Revision after the PDP 2027 reviews (2026-12-22) -- supersedes the QIEA numbers
+    of sections 6 and 8-17
+================================================================================
+    a) ARCHIVE BUG. QIEA._update_archive stored views into self.F, which replacement
+       overwrites in place. On 12 checked runs per variant, only 44-100% of archived
+       objective vectors matched their own solution. Every earlier QIEA hypervolume,
+       including tuning conclusions, is affected. Fixed (rows are copied).
+    b) MODEL FIX. f4 charged arc (i,j) with the load after collecting at j; now the load
+       on departure from i. Old behavior: CVRPInstance(..., arrival_load=True).
+    c) f3 = 40*K + 25*f2 exactly. Every baseline front has a single K, so the problem is
+       effectively 4-objective. Repeating everything without f3: QIEA last on all 7.
+    d) Protocol: 63,000 evaluations for all (restarts charged), 12 configs of tuning per
+       algorithm on seeds 1000-1005, final seeds 0-29. Drivers src/exp_*.py, data
+       results/rev_*, all tables in results/rev_report.txt.
+    e) Tuned QIEA is last on all 7 (0.18-0.54 of best); all 28 comparisons significant.
+    f) ARGC is harmful, not inert: it fires in 49-80% of generations of a 500-generation
+       run without restart (0-5% at 80 generations, which misled section 12). Removing it:
+       +24-48% HV. Restart: +25-58% over ARGC only, but over "no ARGC, no restart"
+       significant on 3 of 7. Size trigger = periodic restart.
+    g) REPRESENTATION is the main cause: permutations + OX + inversion in the same loop
+       give +63-207% over tuned QIEA.
+    h) Runtime: Numba 16-39x on one core; then threads <=1.6x, processes <=1.3x;
+       independent runs 7.4-9.1x on 14 cores. Backends are bit-identical (exp_equivalence.py).
+    i) 10x evaluations: 0.42-0.73 of best on CVRPLIB, 0.83-0.94 on Sibiu.

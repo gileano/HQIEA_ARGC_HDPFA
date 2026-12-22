@@ -19,12 +19,8 @@
 % Hyphenation hints for words LaTeX breaks badly (bare_conf.tex convention).
 \hyphenation{op-tical net-works semi-conduc-tor hyper-volume}
 
-% Working title (submission2.txt section 3); final title is written last, once the
-% performance results are in. "Parallel" and "Scalability Analysis" are only
-% justified if measured speedups make it into the paper -- otherwise retitle.
-\title{Parallel Quantum-Inspired Evolutionary Algorithm for Many-Objective
-Waste-Collection Routing: Stagnation Diagnosis, Restart Correction, and
-Scalability Analysis}
+\title{Why a Quantum-Inspired Evolutionary Algorithm Falls Short on Many-Objective
+Waste-Collection Routing: Representation, Stagnation and Parallel Performance}
 
 % Double-blind: keep anonymous until camera-ready.
 \author{\IEEEauthorblockN{Anonymous Authors}
@@ -34,36 +30,29 @@ Scalability Analysis}
 \maketitle
 
 \begin{abstract}
-% DRAFT (2026-10-15), ~220 words. Every number is from logs.txt sections 14-17 /
-% Tables I-IV. The last sentence stands in for the performance results: replace it
-% once the serial optimization and scaling runs exist (submission2.txt section 8),
-% e.g. "Vectorizing ... and compiling ... reduce runtime by X-Y x; running
-% independent runs in parallel on the hybrid cores scales to Z x on N cores."
-Quantum-inspired evolutionary algorithms (QIEAs) run on classical hardware, but
-they have rarely been tested on real routing problems with more than three
-objectives, and little is known about where their runtime goes. We study
-HQIEA-ARGC, which combines a qubit-angle chromosome with MOEA/D-style
-decomposition and an adaptive rotation-gate control (ARGC) meant to escape
-stagnation, on a 5-objective capacitated vehicle routing model of municipal waste
-collection: distance, time, cost, load-dependent emissions, and workload balance.
-Decoding the qubits by sorting their angles and splitting the tour by capacity
-turns every chromosome into a feasible solution without repair. We evaluate on
-three real road networks of Sibiu, Romania (198--333 collection points) and four
-CVRPLIB instances, against NSGA-II, SPEA2, MOEA/D and RVEA over 30 runs of 500
-generations. A generation-wise trace shows that the ARGC trigger almost never
-fires, so hypervolume stops improving early. Adding a restart gated on archive
-growth raises hypervolume by 28--66\%, significantly on all seven instances. Even
-so, HQIEA-ARGC ranks last on every instance, at 30--58\% of the best
-hypervolume, with MOEA/D and RVEA the hardest to match. A runtime profile on a
-hybrid-core laptop CPU shows that fitness evaluation takes only 29--73\% of the
-runtime, which caps the speedup from parallel evaluation alone at
-1.4--3.7$\times$; most of the remaining time is function-call overhead. Removing
-this serial overhead should therefore come before parallelizing the evaluation.
+Quantum-inspired evolutionary algorithms (QIEAs) encode solutions as qubit angles
+and run on classical hardware. Whether this encoding helps in routing problems with
+many objectives is rarely tested under controlled conditions. We study a QIEA with
+decomposition-based selection on a waste-collection vehicle routing model with five
+objectives (distance, time, cost, load-dependent emissions, workload balance), using three
+real road networks from Sibiu, Romania, and four CVRPLIB instances. With equal tuning
+effort and an equal budget of 63\,000 evaluations, the QIEA has a lower hypervolume than
+NSGA-II, SPEA2, MOEA/D and RVEA on all seven instances, at 18--54\% of the best algorithm.
+Controlled ablations explain why. Replacing only the angle representation by permutations with
+order crossover and inversion raises hypervolume by 63--207\%. Adaptive rotation-gate
+control, meant to counter stagnation, lowers it: removing the mechanism gains 24--48\%. A
+restart gains 25--58\% at equal evaluations, but largely by offsetting that
+loss, and a fixed schedule works as well as a plateau trigger. We also measure parallel
+execution on a 14-core hybrid CPU. Compilation speeds up a run 16--39$\times$ on one core. After that,
+parallel evaluation within a run yields at most 1.6$\times$ with threads and 1.3$\times$ with
+processes, whereas independent runs scale to 7.4--9.1$\times$. With ten times
+the evaluations, the QIEA approaches the baselines on the Sibiu routes but not on the CVRPLIB
+instances. The qubit-angle representation is thus the main cause of its low efficiency per evaluation.
 \end{abstract}
 
 \begin{IEEEkeywords}
 quantum-inspired evolutionary algorithm, many-objective optimization,
-capacitated vehicle routing, performance engineering, parallel evaluation
+capacitated vehicle routing, ablation study, parallel performance
 \end{IEEEkeywords}
 
 % Needed only in peer-review mode; a no-op in conference mode (bare_conf.tex).
@@ -73,8 +62,8 @@ capacitated vehicle routing, performance engineering, parallel evaluation
 \input{sections/introduction}
 \input{sections/problem}
 \input{sections/algorithm}
-\input{sections/parallel}
 \input{sections/experiments}
+\input{sections/parallel}
 \input{sections/conclusion}
 
 % Double-blind: leave acknowledgements out until the camera-ready version.

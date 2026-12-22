@@ -1,0 +1,34 @@
+{
+ "HQIEA": {
+  "theta_scale": 0.5,
+  "mutation_scale": 0.5,
+  "neighborhood_size": 10,
+  "restart_patience": 5,
+  "restart_fraction": 0.75,
+  "normalize": true,
+  "restart_trigger": "size"
+ },
+ "NSGA-II": {
+  "pop": 80,
+  "cx": 0.9,
+  "mut": 0.5
+ },
+ "SPEA2": {
+  "pop": 80,
+  "cx": 0.9,
+  "mut": 0.5
+ },
+ "MOEA/D": {
+  "nb": 30,
+  "pnb": 0.9,
+  "decomp": "tch",
+  "cx": 1.0,
+  "mut": 0.8
+ },
+ "RVEA": {
+  "alpha": 2.0,
+  "adapt": 0.1,
+  "cx": 0.9,
+  "mut": 0.8
+ }
+}

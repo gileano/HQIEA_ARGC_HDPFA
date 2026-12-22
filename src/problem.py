@@ -15,8 +15,16 @@ Objectives (all minimized):
                 (depends on fleet size used, not just total distance)
   f4 emissions  kg CO2, distance + idling(time) + payload-dependent components; payload
                 grows monotonically along a route (collection, not delivery), so this is
-                genuinely sequence-dependent
+                genuinely sequence-dependent. The payload charged on arc (i, j) is the
+                load on DEPARTURE from i. Up to 2026-12 the code charged the load after
+                collecting at j (PDP 2027 reviewers 2 and 3 caught this); every result
+                file without the rev_ prefix uses that old convention, still available
+                as arrival_load=True.
   f5 balance    std. dev. of per-route completion time across vehicles (workload balance)
+
+Note f3 = FIXED_COST_PER_VEHICLE * num_routes + COST_VAR_PER_KM * BASE_SPEED * f2: cost and
+time rank solutions identically whenever the number of routes is equal. f3 only adds
+information through the fleet size.
 
 Constraints: capacity is enforced by construction (the split never lets a route's demand
 exceed vehicle_capacity), so every decoded solution is feasible by design -- no repair
@@ -28,6 +36,8 @@ from pathlib import Path
 
 import numpy as np
 from pymoo.core.problem import Problem
+
+import fast
 
 
 def load_instance(path):
@@ -53,7 +63,8 @@ def split_routes(tour, demand, capacity):
 class CVRPInstance:
     """Precomputed arrays + evaluation logic for one Sibiu (or CVRPLIB) instance."""
 
-    def __init__(self, data):
+    def __init__(self, data, arrival_load=False):
+        self.arrival_load = arrival_load
         self.name = data["name"]
         self.depot = data["depot_index"]
         self.n = data["num_points"]
@@ -68,10 +79,17 @@ class CVRPInstance:
         self.emission_per_hour_idle = a["emission_per_hour_idle"]
         self.emission_load_factor = a["emission_load_factor"]
         self.customers = [i for i in range(self.n) if i != self.depot]
+        self.kernel_args = (
+            np.array(self.customers, dtype=np.int64), self.depot, self.demand, self.capacity,
+            self.dist, self.time, self.cost_var,
+            np.array([self.fixed_cost_per_vehicle, self.emission_per_km,
+                      self.emission_per_hour_idle, self.emission_load_factor], dtype=float),
+            self.arrival_load,
+        )
 
     @classmethod
-    def from_file(cls, path):
-        return cls(load_instance(path))
+    def from_file(cls, path, **kwargs):
+        return cls(load_instance(path), **kwargs)
 
     def decode(self, perm):
         """perm: permutation of self.customers (0-based positions into self.customers)."""
@@ -91,13 +109,13 @@ class CVRPInstance:
                 r_dist += d
                 r_time += t
                 r_cost += self.cost_var[a, b]
-                if b != self.depot:
-                    load += self.demand[b]
+                after = load + self.demand[b] if b != self.depot else load
                 r_emit += (
                     self.emission_per_km * d
                     + self.emission_per_hour_idle * t
-                    + self.emission_load_factor * d * load
+                    + self.emission_load_factor * d * (after if self.arrival_load else load)
                 )
+                load = after
             total_dist += r_dist
             total_time += r_time
             total_cost += r_cost
@@ -112,16 +130,23 @@ class CVRPInstance:
 
 
 class CVRPProblem(Problem):
-    """pymoo-facing wrapper: permutation of customer positions -> 5 objectives."""
+    """pymoo-facing wrapper: permutation of customer positions -> 5 objectives.
 
-    def __init__(self, instance: CVRPInstance):
+    backend: "numba" (compiled, serial), "threads" (compiled, prange over the batch) or
+    "python" (interpreted reference). All three return bit-identical objectives."""
+
+    def __init__(self, instance: CVRPInstance, backend="numba"):
         self.instance = instance
+        self.backend = backend
         n_customers = len(instance.customers)
         super().__init__(n_var=n_customers, n_obj=5, xl=0, xu=n_customers - 1, vtype=int)
 
     def _evaluate(self, X, out, *args, **kwargs):
-        F = np.array([self.instance.evaluate_perm(perm) for perm in X])
-        out["F"] = F
+        if self.backend == "python":
+            out["F"] = np.array([self.instance.evaluate_perm(perm) for perm in X])
+            return
+        kernel = fast.eval_batch_par if self.backend == "threads" else fast.eval_batch
+        out["F"] = kernel(np.ascontiguousarray(X, dtype=np.int64), *self.instance.kernel_args)
 
 
 if __name__ == "__main__":

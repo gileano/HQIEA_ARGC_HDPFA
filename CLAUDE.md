@@ -77,8 +77,8 @@ subproblem, mating restricted to each subproblem's nearest-neighbor set (`neighb
 (`rotation_boost_multiplier`, default 3x) whenever angular diversity (`diversity()`) stalls over
 a sliding window (`diversity_window`, `diversity_stagnation_tol`) — together with a temporary
 mutation-probability bump (`mutation_boost_multiplier`, default 5x). This stagnation-escape
-logic is the "ARGC" in the project name. In practice it almost never fires at the default
-tolerance, and loosening the tolerance made results worse. See `logs.txt` sections 12–13.
+logic is the "ARGC" in the project name. It fires often in full-length runs without restart and
+lowers hypervolume. See `logs.txt` section 18f.
 
 **Plateau-gated restart:** once the archive hasn't grown for `restart_patience` (default 10)
 generations, `_do_restart` reseeds `restart_fraction` (default 0.5) of the H subproblems with
@@ -131,24 +131,16 @@ confirmation — always confirm before changing a default.
 
 ## Status / known limitations
 
-`logs.txt` is the authoritative research log (latest: section 16, 2026-08-18); read it before
-proposing new tuning work so you don't repeat investigations that are already closed.
+`logs.txt` is the authoritative research log; **section 18 (2026-12-22) supersedes all earlier
+QIEA numbers**: the archive stored views instead of copies, and f4 used the wrong load. Never
+cite QIEA results from sections 6-17 or from `results/` files without the `rev_` prefix.
 
-`results/*_indicators.csv` / `*_fronts.npz` now hold the **full-scale** campaign (30 runs,
-n-gen=500, pop-size=80, all 7 instances, restart fix included). At that scale QIEA is
-**last of five on every instance** (hypervolume 0.30–0.58x the best baseline); its only
-statistical tie is with NSGA-II on route1_334. MOEA/D and RVEA are the hardest baselines.
-Earlier pilot-scale claims (n-gen=80) that QIEA beat or tied NSGA-II/SPEA2 did **not** hold
-at 500 generations — never cite pilot numbers as results.
-
-Ruled out as explanations for the remaining gap: rotation-step size, mutation rate,
-neighborhood size, stagnation-boost tolerance/magnitude, and population size H (varied
-for all five algorithms together). Still open: continuous decode (ZDT/DTLZ/WFG) has never
-been rechecked for the plateau or the scaling findings; the restart's runtime overhead
-isn't measured; next idea is structural (MOEA/D and RVEA's reference-vector-guided
-selection vs QIEA's Tchebycheff-neighborhood mating), not another hyperparameter sweep.
-`run_synthetic.py` only compares QIEA vs NSGA-II on ZDT1-3/DTLZ1-2/WFG1. The QAOA baseline
-from the paper plan has not been built.
+Current results (`src/exp_*.py` -> `results/rev_*`, tables in `results/rev_report.txt`; 63,000
+evaluations, equal tuning, 30 seeds): QIEA is last of five on all 7 instances (0.18-0.54 of the
+best). Main cause: the angle representation (permutation operators in the same loop: +63-207%).
+ARGC is harmful, the restart mostly compensates for it, and f3 = 40K + 25 f2 is redundant on
+practically every front. `restart_trigger`, `variation`, `normalize` and `engine` in `qiea.py`
+select the variants; `exp_equivalence.py` must pass after any change to `qiea.py`/`fast.py`.
 
 The Sibiu file-to-route-count mapping (`SB25SOM`/`SB30SOM`/`SB45SOM`
 -> `route1_334`/`route2_199`/`route3_202`) is unconfirmed against original records — flag this

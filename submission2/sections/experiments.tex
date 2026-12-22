@@ -1,143 +1,206 @@
-% Budget: ~2.75 pages (1.5 quality + 1.25 performance).
-% Numbers in Tables II-III come from results/*_indicators.csv (30 runs x 500 gens,
-% restart fix included) and results/tune_qiea_restart_confirm_*.csv (20 seeds).
-% Significance: two-sided Mann-Whitney U with Holm correction over the four
-% QIEA-vs-baseline comparisons per instance (runs of different algorithms are
-% independent, so an unpaired test is used; the paired Wilcoxon used in logs.txt
-% gives the same conclusions everywhere).
-\section{Experimental Evaluation}
+% Numbers: results/rev_report.txt (src/exp_report.py over rev_final_*.pkl, 30 seeds),
+% results/rev_argc.csv (src/exp_argc.py), results/rev_four.csv (src/exp_four.py),
+% results/rev_tuned.json (src/exp_tune.py), results/rev_scaling_*.json, rev_runtime.json.
+\section{Solution Quality}
 \label{sec:experiments}
 
 \subsection{Setup}
-HQIEA-ARGC is compared with NSGA-II~\cite{deb2002nsga2}, SPEA2~\cite{zitzler2001spea2},
+HQIEA is compared with NSGA-II~\cite{deb2002nsga2}, SPEA2~\cite{zitzler2001spea2},
 MOEA/D~\cite{zhang2007moead} and RVEA~\cite{cheng2016rvea}, all from
 pymoo~0.6.2~\cite{blank2020pymoo}. The baselines search the same permutation space
-with permutation-valid operators: random-permutation initialization, order
-crossover, and inversion mutation. MOEA/D and RVEA use the same $H=126$ weight
-vectors as HQIEA-ARGC (MOEA/D with 15 neighbors and neighbor-mating probability
-0.9); NSGA-II and SPEA2 use a population of 80. All five algorithms call the same
-evaluation function, so they optimize an identical problem. Each algorithm runs
-30 times per instance for 500 generations, with seeds $0,\dots,29$. The
-population sizes of NSGA-II and SPEA2 (80) differ from the other three (126); in a
-separate study that scaled the population of all five algorithms together from
-35 to 495, HQIEA-ARGC's relative standing did not change significantly. HQIEA-ARGC
-went through the tuning study described in \cref{sec:algorithm}, whereas the
-baselines use pymoo's default settings, so any tuning advantage favors
-HQIEA-ARGC. The quality runs used Python~3.12, NumPy~2.5.2 and pymoo~0.6.2 on the
-machine described in \cref{sec:parallel}.
+with random initialization, order crossover (OX) and inversion mutation, and all
+algorithms call the same evaluation function. \emph{Every run of every algorithm has a
+budget of 63\,000 evaluations}, i.e., 500 generations of 126 individuals; restart
+evaluations count toward it. Each configuration runs 30 times per instance with
+seeds $0,\dots,29$.
 
-No true Pareto front is known for these instances, so we measure solution quality
-by hypervolume (HV), with spacing and spread as secondary indicators. For each
-instance, one reference point, $1.1\times$ the component-wise maximum over all
-final fronts of all algorithms and runs, is shared by every run. A Kruskal--Wallis
-test checks whether the five algorithms differ on an instance. Each
-HQIEA-ARGC--baseline pair is then compared with a two-sided Mann--Whitney $U$ test,
-with a Holm correction over the four comparisons per instance.
+No true Pareto front is known, so we measure hypervolume (HV) with one reference
+point per instance, $1.1\times$ the component-wise maximum over the returned fronts of
+all configurations in this section. We test for differences between the five algorithms
+with Kruskal--Wallis, compare HQIEA with each baseline by a two-sided Mann--Whitney
+$U$ test (Holm-corrected over the four baselines), and compare variants of HQIEA, which
+share seeds, by a paired Wilcoxon test (Holm-corrected over the seven instances).
 
-\subsection{Solution quality}
-\Cref{tab:hv} reports each algorithm's mean HV relative to the best algorithm on
-that instance. The five algorithms differ significantly on every instance
-(Kruskal--Wallis $p<10^{-16}$). No single baseline dominates: SPEA2 and RVEA lead
-on the small CVRPLIB instances, and MOEA/D and RVEA on the larger ones and on all
-three Sibiu routes. HQIEA-ARGC ranks last on all seven instances, at 30--58\% of
-the best algorithm's HV. Of its 28 pairwise comparisons, 27 favor the baseline
-significantly. The one exception is route1\_334, the largest instance, where
-HQIEA-ARGC reaches 94\% of NSGA-II's HV and the difference is not significant
-($p=0.19$). The gap is largest against MOEA/D and RVEA, which reach 1.5 to 3.3
-times HQIEA-ARGC's HV on every instance.
-
-HQIEA-ARGC returns 7--25 non-dominated solutions on average, against 53--80
-for NSGA-II and SPEA2 and 63--123 for MOEA/D, and has larger spacing values
-(106--404 vs.\ 20--75 for NSGA-II and SPEA2). Front size alone does not explain
-the HV gap, however: RVEA returns similarly small fronts (16--23 solutions) and
-still achieves the best HV on four instances.
+\subsection{Tuning with equal effort}
+\label{sec:tuning}
+Tuning only the proposed method would bias the comparison. Each of the five algorithms
+therefore received the same tuning effort: its default configuration and 11
+random ones, each run on three instances (A-n32-k5, E-n101-k8, route2\_199) with six
+seeds that are not used in the final runs. The configuration with the best mean relative HV
+was kept for all instances. The search covered population size (NSGA-II, SPEA2),
+neighborhood size, mating probability and scalarization (MOEA/D), penalty exponent and
+adaptation frequency (RVEA), crossover and mutation probabilities (all baselines), and,
+for HQIEA, the scale of $\Delta\theta$ and $p_m$, $|B(i)|$, the restart parameters and
+objective normalization. \Cref{tab:tuned} lists the selected values.
 
 \begin{table}[t]
 \centering
-\caption{Mean hypervolume relative to the best algorithm per instance (1.000 =
-best; 30 runs, 500 generations; HQIEA = HQIEA-ARGC). $^\dagger$: HQIEA-ARGC vs.\ NSGA-II not
-significant ($p=0.19$); all other HQIEA-ARGC comparisons $p<0.01$ (Mann--Whitney,
-Holm).}
-\label{tab:hv}
+\caption{Configurations selected with equal tuning effort (12 configurations per
+algorithm). $p_c$, $p_{\mathrm{inv}}$: crossover and inversion probability.}
+\label{tab:tuned}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrr@{}}
+\begin{tabular}{@{}lp{6.6cm}@{}}
 \toprule
-Instance & HQIEA & NSGA-II & SPEA2 & MOEA/D & RVEA \\
-\midrule
-A-n32-k5    & 0.571 & 0.989 & 0.992 & 0.876 & \textbf{1.000} \\
-A-n33-k5    & 0.541 & 0.956 & \textbf{1.000} & 0.840 & 0.994 \\
-E-n101-k8   & 0.300 & 0.478 & 0.542 & 0.978 & \textbf{1.000} \\
-M-n200-k16  & 0.330 & 0.368 & 0.429 & \textbf{1.000} & 0.928 \\
-route2\_199 & 0.581 & 0.748 & 0.815 & 0.987 & \textbf{1.000} \\
-route3\_202 & 0.489 & 0.660 & 0.720 & 0.902 & \textbf{1.000} \\
-route1\_334 & 0.577$^\dagger$ & 0.614 & 0.691 & \textbf{1.000} & 0.927 \\
+HQIEA & $\Delta\theta$ and $p_m$ halved; $|B(i)|=10$; restart with $P=5$, fraction 0.75, size
+  trigger; normalized objectives \\
+NSGA-II & population 80; $p_c=0.9$; $p_{\mathrm{inv}}=0.5$ \\
+SPEA2 & population 80; $p_c=0.9$; $p_{\mathrm{inv}}=0.5$ \\
+MOEA/D & Tchebycheff; 30 neighbors; neighbor mating 0.9; $p_c=1$; $p_{\mathrm{inv}}=0.8$ \\
+RVEA & $\alpha=2$; adaptation 0.1; $p_c=0.9$; $p_{\mathrm{inv}}=0.8$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Diagnosis: plateau and restart correction}
-Before the restart was added, HQIEA-ARGC's HV was only 17--45\% of the best
-algorithm's on every instance. To see why, we traced HV every 10 generations for
-all algorithms, with and without the restart, on a small, a medium and a large
-instance (3 seeds each, reference point fixed per run; \cref{fig:trace}).
-Without the restart, HQIEA-ARGC is competitive with the baselines for the first
-50--100 generations on A-n32-k5, but on all three instances its HV eventually
-stops improving (no gain above 0.5\% of its final value) from generation 60--150
-on A-n32-k5 and 410--450 on route2\_199, while every baseline keeps improving
-until generation 500. On route1\_334 the plateau had not yet been reached at
-generation 500, but progress had slowed. The ARGC trigger, meant for exactly this
-situation, stays inactive (\cref{sec:algorithm}). With the restart, HQIEA-ARGC
-continues to improve until the end of the run on all three instances, and its
-final HV is 16--68\% higher than without it on the same seed.
+\subsection{Comparison with established algorithms}
+\label{sec:quality}
+\Cref{tab:hv} shows the result. HQIEA has the lowest mean HV on all seven instances, at
+18--54\% of the best algorithm. The five algorithms differ on every instance
+($p<10^{-16}$), and all 28 comparisons of HQIEA with a baseline are significant
+($p<10^{-7}$). MOEA/D and SPEA2 have the best mean ranks (1.6 and 1.9). HQIEA also ranks
+last on every instance when all algorithms keep their default settings, so the result does
+not depend on tuning.
+
+HQIEA returns an external archive, whereas the baselines return their final
+population. To rule out an effect of this difference, we also recorded the
+non-dominated set of \emph{all} solutions each run evaluated. On these sets HQIEA
+is again last everywhere, at 19--58\% of the best algorithm.
+
+\begin{table}[t]
+\centering
+\caption{Mean HV relative to the best of the five algorithms (1.000 = best; 63\,000
+evaluations, 30 runs, all tuned). Last column: HQIEA with its
+angle representation replaced by permutations (\cref{sec:representation}), on the same scale.}
+\label{tab:hv}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr|r@{}}
+\toprule
+Instance & HQIEA & NSGA-II & SPEA2 & MOEA/D & RVEA & Perm. \\
+\midrule
+A-n32-k5    & 0.543 & 0.990 & \textbf{1.000} & 0.899 & 0.750 & 1.016 \\
+A-n33-k5    & 0.522 & 0.949 & \textbf{1.000} & 0.955 & 0.820 & 1.049 \\
+E-n101-k8   & 0.260 & 0.738 & 0.762 & \textbf{1.000} & 0.934 & 0.797 \\
+M-n200-k16  & 0.177 & 0.498 & 0.515 & \textbf{1.000} & 0.861 & 0.500 \\
+route2\_199 & 0.452 & 0.839 & \textbf{1.000} & 0.981 & 0.918 & 0.849 \\
+route3\_202 & 0.415 & 0.848 & 0.969 & \textbf{1.000} & 0.886 & 0.747 \\
+route1\_334 & 0.386 & 0.606 & 0.860 & \textbf{1.000} & 0.784 & 0.629 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Redundancy of the objectives.} \Cref{eq:f3} implies that $f_3$ matters only if a
+front mixes fleet sizes. It almost never does: every front returned by the four
+baselines contains a single vehicle count, and HQIEA's fronts contain at most two
+(on M-n200-k16 only). On the fronts, $f_3$ therefore repeats $f_2$, and the
+problem has effectively \emph{four} objectives. The other pairs are correlated to
+different degrees. Over 20\,000 random permutations, Spearman's $\rho_s$ between distance
+and time is 0.29--0.74. Distance and emissions are nearly redundant on the CVRPLIB
+instances ($\rho_s=0.92$--$0.98$), where loads of at most 200 units make the payload term
+small, but not on the Sibiu routes (0.41--0.50). Balance is almost independent of
+distance (0.07--0.19).
+
+To check that the duplicated objective does not drive the result, we repeated the
+comparison \emph{without} $f_3$, using 120 weight vectors in four dimensions and the same budget,
+configurations and number of runs. HQIEA is again last on all seven instances (16--56\% of the best,
+all $p<10^{-7}$), and the permutation variant of \cref{sec:representation} again improves on it, by
+60--221\%.
+
+\subsection{Effect of restart and ARGC}
+\label{sec:ablation}
+\Cref{tab:restart} separates the two stagnation mechanisms, using HQIEA's default
+configuration. Compared with ARGC alone, adding the restart raises HV by 25--58\% on all
+seven instances although both variants now use the same number of evaluations.
+The trigger, however, contributes nothing: a periodic restart performs the same as the
+archive-size trigger on every instance (differences of $-6$ to $+4\%$, all
+$p>0.9$). The reason is the counter described in \cref{sec:algorithm}. Since it ignores
+improvements that do not enlarge the archive, it fires 36--40 times per run, close to the 47
+restarts of the periodic schedule. Resetting it whenever a new solution is accepted
+gives 6--21 restarts and smaller gains (13--49\%).
+
+\begin{table}[t]
+\centering
+\caption{Stagnation mechanisms at equal evaluations: change in mean HV relative to HQIEA
+with ARGC and without restart (30 paired seeds; all $p<10^{-3}$, Wilcoxon--Holm).}
+\label{tab:restart}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{ARGC + restart, trigger} & no ARGC, \\
+\cmidrule(lr){2-4}
+Instance & size & accept. & periodic & no restart \\
+\midrule
+A-n32-k5    & $+49\%$ & $+37\%$ & $+43\%$ & $+24\%$ \\
+A-n33-k5    & $+46\%$ & $+43\%$ & $+53\%$ & $+24\%$ \\
+E-n101-k8   & $+58\%$ & $+40\%$ & $+56\%$ & $+36\%$ \\
+M-n200-k16  & $+57\%$ & $+49\%$ & $+61\%$ & $+38\%$ \\
+route2\_199 & $+51\%$ & $+33\%$ & $+45\%$ & $+48\%$ \\
+route3\_202 & $+35\%$ & $+27\%$ & $+43\%$ & $+38\%$ \\
+route1\_334 & $+25\%$ & $+13\%$ & $+28\%$ & $+26\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The last column shows that much of this gain only compensates for ARGC. Without a
+restart, the ARGC condition holds in 49--80\% of the generations, and
+\emph{removing} ARGC improves HV by 24--48\%. Relative to that simpler
+variant, the restart still helps on three CVRPLIB instances ($+16$ to $+20\%$,
+$p<0.02$) but has no significant effect on M-n200-k16 or on the three Sibiu routes. When the
+restart is active, ARGC fires in only 2--6\% of the generations and has no
+measurable effect.
+
+\Cref{tab:argc} varies the ARGC multipliers. HV falls steadily as they grow, on all
+three instances. No setting beats $m_\theta=m_p=1$, which switches the mechanism off,
+so the initial values of 3 and 5 are not justified. Boosting the step
+and mutation rate disrupts converged tours without leading to better ones. We
+conclude that ARGC should be left out.
+
+\begin{table}[t]
+\centering
+\caption{Sensitivity to the ARGC multipliers without restart: change in mean HV relative to
+ARGC switched off (30 paired seeds, all $p<10^{-3}$).}
+\label{tab:argc}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+$(m_\theta,m_p)$ & A-n32-k5 & E-n101-k8 & route2\_199 \\
+\midrule
+$(2,3)$          & $-9\%$  & $-15\%$ & $-11\%$ \\
+$(3,5)$, default & $-20\%$ & $-26\%$ & $-24\%$ \\
+$(5,8)$          & $-22\%$ & $-31\%$ & $-34\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/trace_restart.pdf}
-\caption{Hypervolume vs.\ generation, relative to the best final HV of any
-algorithm in the same run (median over 3 seeds). Without the restart (dashed),
-HQIEA-ARGC stops improving early on A-n32-k5 and late on route2\_199; with the
-restart (solid) it keeps improving, but stays below the baselines.}
+\includegraphics[width=\textwidth]{figures/convergence.pdf}
+\caption{Mean archive HV against evaluations (10 seeds, default configuration), relative to the
+best final value. ARGC slows the angle-based search, and the restart offsets this loss.
+Permutations need no restart.}
 \label{fig:trace}
 \end{figure*}
 
-\Cref{tab:restart} isolates the restart's effect. With seeds matched, so that both
-variants start from the same initial population, the restart increases HV
-significantly on all seven instances, by 28--66\%. It is the only change in our
-tuning study that was significant on every instance in the same direction. It
-narrows HQIEA-ARGC's gap to the best algorithm by roughly half, from 17--45\% to
-30--58\% of the best HV, but does not close it.
+\subsection{Effect of the representation}
+\label{sec:representation}
+HQIEA differs from the baselines in its representation, but also in its selection and
+replacement rules. To separate the two, we replaced only the representation. The variant
+\emph{Perm.}\ stores permutations and varies them with the baselines' operators, OX with
+a random neighbor followed by inversion. Weight vectors, neighborhoods, normalization,
+replacement, archive and evaluation budget are those of the tuned HQIEA, whose
+parameters were selected for the angle representation. The restart is switched off in
+\emph{Perm.}, because it lowers this variant's HV by 19--52\%.
 
-\begin{table}[t]
-\centering
-\caption{Effect of the plateau-gated restart: HQIEA-ARGC mean HV with vs.\
-without restart (20 seeds, 500 generations, paired Wilcoxon on matched seeds).}
-\label{tab:restart}
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Instance & HV change & $p$ \\
-\midrule
-A-n32-k5    & $+29.7\%$ & $3.7\times10^{-3}$ \\
-A-n33-k5    & $+32.0\%$ & $1.3\times10^{-4}$ \\
-E-n101-k8   & $+66.0\%$ & $1.9\times10^{-6}$ \\
-M-n200-k16  & $+35.4\%$ & $2.6\times10^{-4}$ \\
-route2\_199 & $+36.1\%$ & $6.3\times10^{-5}$ \\
-route3\_202 & $+40.4\%$ & $1.9\times10^{-6}$ \\
-route1\_334 & $+27.7\%$ & $2.1\times10^{-4}$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+The permutation representation raises HV by 63--207\% over the tuned HQIEA
+(\cref{tab:hv}, $p<10^{-7}$ on every instance). If the restart is kept in both variants, the
+gain is 15--62\% on six instances, but route1\_334 loses 15\%; with default settings and no
+restart in either, it is 48--405\%. The
+permutation variant reaches the level of the best algorithm on the two small instances
+and 50--85\% of it on the others. The representation and its operators are
+thus the largest single cause of HQIEA's deficit that we identified, and what remains on the larger
+instances must come from selection, replacement or parameters.
 
-Several other levers did not explain the remaining gap. Tuning the neighborhood
-size $|B(i)|$, making ARGC fire more often, changing its boost magnitude, and scaling
-the population size $H$ jointly for all five algorithms (35 to 495) either had no
-significant effect or made HV worse. Promising 5-seed screens repeatedly failed
-15-seed confirmation, so we changed a default only after a confirmation run.
-
-\subsection{Runtime and parallel performance}
-% TODO: depends on the performance work (submission2.txt sections 7-8).
-% (The runtime-breakdown table is already in Sec. parallel, tab:profile.)
-% - Serial optimization results (vectorized Tchebycheff, Numba evaluator).
-% - Speedup/efficiency vs workers, multiprocessing vs Numba threads, P/E cores.
-% - Time-to-quality: HV vs wall-clock for all five algorithms.
-% Hardware: Intel Core i7-12700H (6 P-cores + 8 E-cores, 20 threads), 62 GiB,
-% Python 3.12, NumPy 2.5.2, pymoo 0.6.2, BLAS pinned to 1 thread per process.
+A plausible explanation, which we did not test directly, is locality. Inversion replaces two arcs, reverses the
+segment between them and keeps the rest, and OX preserves a complete segment. A rotation step instead shifts all $n$
+angles at once, and a qubit flip moves a customer to the mirrored position in the
+tour, so adjacent customers are easily separated. \Cref{fig:trace}
+is consistent with this: on A-n32-k5 and route2\_199 the angle variants improve more slowly from the
+start, and on route1\_334 they flatten while the permutation variant keeps improving. In a screening on the three tuning instances, adding an
+inversion step to the angle-based operators helped on A-n32-k5 but lowered the mean HV overall.

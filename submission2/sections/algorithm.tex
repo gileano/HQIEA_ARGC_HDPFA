@@ -1,17 +1,17 @@
-% Budget: ~1.25 pages. Source of truth: src/qiea.py (module docstring explains every
-% mechanism and the logs.txt section that justified it). Constants below match the
-% current defaults in QIEA.__init__, _default_theta_bounds, _default_mutation_prob.
-\section{HQIEA-ARGC}
+% Source of truth: src/qiea.py (constants = defaults in QIEA.__init__,
+% _default_theta_bounds, _default_mutation_prob). ARGC numbers: results/rev_argc.csv
+% and rev_final.csv (src/exp_argc.py, src/exp_final.py).
+\section{Algorithm}
 \label{sec:algorithm}
 
-HQIEA-ARGC combines a qubit-angle chromosome with MOEA/D-style
-decomposition~\cite{zhang2007moead} and two diversity mechanisms: the adaptive
-rotation-gate control (ARGC) that gives the algorithm its name, and a
-plateau-gated restart that replaced it in practice.
-\Cref{alg:hqiea} summarizes one run.
+The algorithm under study is a hybrid QIEA (HQIEA): it combines a qubit-angle
+chromosome with the decomposition scheme of MOEA/D~\cite{zhang2007moead}. Two
+optional mechanisms are meant to counter stagnation: adaptive rotation-gate control
+(ARGC) and a plateau-gated restart. We describe both because the experiments
+evaluate each of them separately. \Cref{alg:hqiea} summarizes one run.
 
 \subsection{Qubit-angle chromosome and repair-free decoding}
-Following the quantum-inspired evolutionary algorithm (QIEA) of Han and
+Following the QIEA of Han and
 Kim~\cite{han2002qea}, each decision variable is a qubit. We restrict it to real
 amplitudes, $(\alpha_i,\beta_i)=(\cos\theta_i,\sin\theta_i)$, so the normalization
 $\alpha_i^2+\beta_i^2=1$ holds by construction and an individual is simply a vector
@@ -39,8 +39,9 @@ g(\mathbf f\mid\mathbf w,\mathbf z^\ast)=\max_{k}\;\max(w_k,10^{-6})\,
 where $\mathbf z^\ast$ is the best value seen so far for each objective. The
 population holds one individual per subproblem. The neighborhood $B(i)$ is the
 set of $|B(i)|=10$ subproblems whose weight vectors are closest to $\mathbf w^i$.
-The same $H=126$ weight vectors are used by the MOEA/D and RVEA baselines, so
-these three methods have identical population sizes.
+The MOEA/D and RVEA baselines use the same 126 weight vectors. In its tuned
+configuration (\cref{sec:tuning}), HQIEA also divides $\lvert f_k-z^\ast_k\rvert$ by
+the current population range of $f_k$.
 
 \subsection{Variation operators}
 For subproblem $i$, the \emph{guide} is the member of $B(i)$ with the best value
@@ -58,9 +59,9 @@ of $B(i)$. A child is built in three steps:
 \end{enumerate}
 All $H$ children are generated first and then evaluated together as one batch.
 Each child then replaces every neighbor $j\in B(i)$ whose current solution it
-matches or improves under $g(\cdot\mid\mathbf w^j,\mathbf z^\ast)$. An external
-archive keeps all non-dominated solutions found (capped at 500 by random
-truncation) and is returned at the end.
+matches or improves under $g(\cdot\mid\mathbf w^j,\mathbf z^\ast)$. After
+replacement, the population is merged into an external archive of non-dominated
+solutions (capped at 500 by random truncation), which is returned at the end.
 
 \subsection{Size-scaled step and mutation rate}
 With the permutation decode, what matters is how far an angle moves relative to
@@ -76,52 +77,56 @@ p_m=\min(0.05,\,1.55/n).
 \end{gathered}
 \end{equation}
 The mutation rate keeps the expected number of flipped genes per child near 1.55
-instead of growing with $n$. The caps make all three values reduce exactly to
-the constants originally tuned on A-n32-k5 ($n=31$), and shrink them only for
-larger instances. In a tuning study on three instances (80-generation runs, 15
-seeds), the mutation-rate scaling alone raised the hypervolume by 49\% on
-E-n101-k8 and 65\% on route2\_199 (paired Wilcoxon, $p\le0.003$).
+instead of growing with $n$. The constants come from pilot runs on A-n32-k5, where
+the caps apply ($n=31$); \cref{sec:tuning} tunes them again, with the same effort as the
+baselines.
 
 \subsection{Adaptive rotation-gate control (ARGC)}
-The ARGC mechanism monitors angular diversity,
+\label{sec:argc}
+ARGC monitors the angular diversity
 $D=\frac{1}{Hn}\sum_{i,j}\lvert\theta^i_j-\bar\theta_j\rvert$. If the range of $D$
-over the last 10 generations falls below $10^{-3}$, it multiplies the rotation
-step by 3 (capped at $\theta_{\max}$) and the mutation rate by 5 for that
-generation.
+over the last 10 generations falls below $10^{-3}$, the rotation step is multiplied
+by $m_\theta$ (capped at $\theta_{\max}$) and the mutation rate by $m_p$ for that
+generation. The idea is that larger moves help a converged population to escape.
+The initial setting, $m_\theta=3$ and $m_p=5$, was a heuristic choice, so
+\cref{sec:ablation} tests the sensitivity to both values as well as the mechanism
+itself.
 
 \subsection{Plateau-gated restart}
-We found that ARGC almost never fires. In 80-generation runs its trigger was met
-in 0 of 400 generations on A-n32-k5 and E-n101-k8, and in 4 of 400 on
-route2\_199, because the windowed diversity range bottoms out at about
-$2$--$3\times10^{-3}$. Once the population has converged, nothing re-introduces
-diversity, and hypervolume freezes (\cref{sec:experiments}). We therefore add a
-restart gated on archive growth rather than on angular diversity. When the
-archive has not grown for $P=10$ generations, a random half of the $H$
-subproblems receive fresh uniform-random angles and are re-evaluated; the other
-half keep their solutions, so the restart is elitist. $P$ and the fraction were
-chosen on three instances and then confirmed on all seven
-(\cref{sec:experiments}).
+The restart counts the generations since the archive last grew. The counter
+is reset only when the archive \emph{size} exceeds its largest value so far. A new
+solution that enters the archive and removes two dominated members therefore does
+\emph{not} reset it, although the archive has improved. When the counter reaches
+$P=10$, a random half of the $H$ subproblems receive fresh uniform-random angles and
+are evaluated, and the counter is set to zero. The archive is not modified, so no
+non-dominated solution is lost. The $H/2=63$ additional evaluations are charged to
+the evaluation budget in all experiments.
+
+Since the size criterion ignores improvements that do not enlarge the archive, we
+compare it with two alternatives: \emph{acceptance}, where any new non-dominated
+solution resets the counter, and \emph{periodic}, a restart every $P$ generations
+regardless of progress.
 
 \begin{algorithm}[t]
-\caption{HQIEA-ARGC (one run)}
+\caption{HQIEA with ARGC and restart (one run)}
 \label{alg:hqiea}
 \small
 \begin{algorithmic}[1]
 \State $\boldsymbol\theta^{1..H}\sim\mathcal U[0,\pi/2]^n$; evaluate; set
   $\mathbf z^\ast$; archive $\mathcal A\gets$ non-dominated set
-\For{$t=1,\dots,G$}
+\While{evaluation budget not exhausted}
   \State $\Delta\theta,p_m\gets$ linear schedule; apply ARGC boost if $D$ stalled
   \For{$i=1,\dots,H$} \Comment{independent per $i$}
     \State guide, mate $\gets$ from $B(i)$
     \State $\mathbf c^i\gets$ flip(rotate(crossover($\boldsymbol\theta^i$, mate),
       guide, $\Delta\theta$), $p_m$)
   \EndFor
-  \State evaluate $\{\mathbf c^i\}_{i=1}^H$ as one batch \Comment{hot spot}
+  \State evaluate $\{\mathbf c^i\}_{i=1}^H$ as one batch 
   \State update $\mathbf z^\ast$; neighborhood replacement; update $\mathcal A$
-  \If{$\mathcal A$ has not grown for $P$ generations}
+  \If{$\lvert\mathcal A\rvert$ has set no new maximum for $P$ generations}
     \State reseed $H/2$ random subproblems; evaluate them
   \EndIf
-\EndFor
+\EndWhile
 \State \Return $\mathcal A$
 \end{algorithmic}
 \end{algorithm}
